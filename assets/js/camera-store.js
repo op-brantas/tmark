@@ -5,16 +5,15 @@ const DB_VERSION = 1;
 const STORE_PHOTOS = 'photos';
 const STORE_QUEUE = 'upload_queue';
 
-const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwtrtqcocpYEFq1IK0arNzj0WHw5w8jSf7XJqMyAPHVt6c5XJ4uJaVF-yNrh3ekMfiwgQ/exec'; // Ganti jika URL GAS berubah
+const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwtrtqcocpYEFq1IK0arNzj0WHw5w8jSf7XJqMyAPHVt6c5XJ4uJaVF-yNrh3ekMfiwgQ/exec';
 
-// 1. Inisialisasi Database
 export function initDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = (e) => {
       const db = e.target.result;
       if (!db.objectStoreNames.contains(STORE_PHOTOS)) {
-        db.createObjectStore(STORE_PHOTOS, { keyPath: 'id' }); // ID = mode (0, 50, 100)
+        db.createObjectStore(STORE_PHOTOS, { keyPath: 'id' });
       }
       if (!db.objectStoreNames.contains(STORE_QUEUE)) {
         db.createObjectStore(STORE_QUEUE, { keyPath: 'id', autoIncrement: true });
@@ -25,14 +24,13 @@ export function initDB() {
   });
 }
 
-// 2. Simpan Foto ke Memori HP
 export async function savePhotoLocally(mode, base64Data, meta) {
   const db = await initDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_PHOTOS, 'readwrite');
     const store = tx.objectStore(STORE_PHOTOS);
     const photoData = {
-      id: String(mode), // '0', '50', '100'
+      id: String(mode),
       imageData: base64Data,
       meta: meta,
       timestamp: Date.now()
@@ -43,7 +41,6 @@ export async function savePhotoLocally(mode, base64Data, meta) {
   });
 }
 
-// 3. Ambil Semua Foto dari Memori HP
 export async function getLocalPhotos() {
   const db = await initDB();
   return new Promise((resolve, reject) => {
@@ -59,7 +56,6 @@ export async function getLocalPhotos() {
   });
 }
 
-// 4. Hapus Foto dari Memori HP (Setelah berhasil upload & dilaporkan)
 export async function clearLocalPhotos() {
   const db = await initDB();
   return new Promise((resolve, reject) => {
@@ -71,7 +67,6 @@ export async function clearLocalPhotos() {
   });
 }
 
-// 5. Tambahkan ke Antrian Upload
 export async function addToUploadQueue(mode, base64Data, meta) {
   const db = await initDB();
   return new Promise((resolve, reject) => {
@@ -81,7 +76,7 @@ export async function addToUploadQueue(mode, base64Data, meta) {
       mode: mode,
       imageData: base64Data,
       meta: meta,
-      status: 'pending', // pending, uploading, success, failed
+      status: 'pending',
       createdAt: Date.now()
     };
     const req = store.add(queueItem);
@@ -90,7 +85,6 @@ export async function addToUploadQueue(mode, base64Data, meta) {
   });
 }
 
-// 6. Proses Antrian Upload ke GAS (Google Drive)
 export async function processUploadQueue() {
   const db = await initDB();
   const tx = db.transaction(STORE_QUEUE, 'readwrite');
@@ -99,9 +93,8 @@ export async function processUploadQueue() {
 
   req.onsuccess = async () => {
     const items = req.result.filter(i => i.status === 'pending' || i.status === 'failed');
-    
+
     for (const item of items) {
-      // Ubah status jadi uploading
       item.status = 'uploading';
       store.put(item);
 
@@ -128,11 +121,9 @@ export async function processUploadQueue() {
 
         const result = await res.json();
         if (result.status === 'success' || result.fileId) {
-          // Sukses: Simpan Drive ID ke meta foto lokal
           item.status = 'success';
           item.drive_id = result.fileId;
-          
-          // Update data foto di STORE_PHOTOS
+
           const photoTx = db.transaction(STORE_PHOTOS, 'readwrite');
           const photoStore = photoTx.objectStore(STORE_PHOTOS);
           const getPhoto = photoStore.get(String(item.mode));
