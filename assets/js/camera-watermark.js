@@ -15,14 +15,12 @@ export const watermarkState = {
   orientation: 'portrait' // portrait, landscape-ccw, landscape-cw, upside-down
 };
 
-// Inisialisasi gambar logo
 export function initLogo() {
   watermarkState.logo.imageObj = new Image();
   watermarkState.logo.imageObj.crossOrigin = 'anonymous';
   watermarkState.logo.imageObj.src = watermarkState.logo.src;
 }
 
-// Fungsi untuk membungkus teks panjang (Alamat)
 function wrapText(ctx, text, maxWidth) {
   const words = String(text || '').split(/\s+/);
   const lines = [];
@@ -38,18 +36,15 @@ function wrapText(ctx, text, maxWidth) {
     }
   }
   if (currentLine) lines.push(currentLine);
-  return lines.slice(0, 3); // Maksimal 3 baris
+  return lines.slice(0, 3);
 }
 
-// ==========================================
-// FUNGSI UTAMA: MENGGAMBAR WATERMARK
-// ==========================================
 export function renderWatermark(canvas, videoSource, rawW, rawH, userData, meta) {
   const ctx = canvas.getContext('2d');
   const orient = watermarkState.orientation;
   const isPhysLandscape = (orient === 'landscape-ccw' || orient === 'landscape-cw');
   
-  // 1. Atur Dimensi Canvas & Rotasi
+  // Atur Dimensi Canvas & Rotasi
   const swapDimensions = isPhysLandscape && (rawW < rawH);
   const needRotateFrame = swapDimensions || (orient === 'upside-down');
 
@@ -68,12 +63,10 @@ export function renderWatermark(canvas, videoSource, rawW, rawH, userData, meta)
       ctx.translate(w, h); ctx.rotate(Math.PI);
     }
   }
-  
-  // Gambar video ke canvas
   ctx.drawImage(videoSource, 0, 0, rawW, rawH);
   ctx.restore();
 
-  // 2. Gambar Logo
+  // Gambar Logo
   const shortSide = Math.min(w, h);
   const base = Math.max(24, Math.round(shortSide * 0.042));
   const pad = Math.round(shortSide * 0.036);
@@ -103,12 +96,10 @@ export function renderWatermark(canvas, videoSource, rawW, rawH, userData, meta)
         ctx.stroke();
       }
       ctx.restore();
-    } catch (e) {
-      console.warn('Gagal menggambar logo:', e);
-    }
+    } catch (e) {}
   }
 
-  // 3. Gambar Watermark Teks
+  // Watermark Teks
   const isLandscapePhoto = w > h;
   const maxWmWidth = isLandscapePhoto ? Math.round(w * 0.54) : Math.round(w * 0.84);
   const innerPad = (watermarkState.theme === 2 || watermarkState.theme === 3) ? Math.round(base * 0.55) : 0;
@@ -150,7 +141,6 @@ export function renderWatermark(canvas, videoSource, rawW, rawH, userData, meta)
   const wmY = h - wmTotalH - pad;
   const wmX = pad;
 
-  // Background kotak (untuk Theme 2 & 3)
   if (watermarkState.theme === 2 || watermarkState.theme === 3) {
     ctx.save();
     ctx.fillStyle = watermarkState.theme === 3 ? 'rgba(15, 23, 42, 0.76)' : 'rgba(15, 23, 42, 0.84)';
@@ -160,7 +150,6 @@ export function renderWatermark(canvas, videoSource, rawW, rawH, userData, meta)
     ctx.restore();
   }
 
-  // Header Banner (Theme 2)
   if (watermarkState.theme === 2) {
     ctx.save();
     ctx.fillStyle = '#1D4ED8';
@@ -174,7 +163,6 @@ export function renderWatermark(canvas, videoSource, rawW, rawH, userData, meta)
     ctx.restore();
   }
 
-  // Badge Row (ID, Jam, Mode)
   let curX = wmX + innerPad;
   let curY = wmY + headerBannerH + innerPad;
 
@@ -216,7 +204,6 @@ export function renderWatermark(canvas, videoSource, rawW, rawH, userData, meta)
   ctx.fillText(progStr, progX + Math.round(badgePadX * 0.8), curY + badgeRowH / 2 + 1);
   ctx.restore();
 
-  // Detail Teks (Tanggal, Alamat, Koordinat)
   curY += badgeRowH + Math.round(base * 0.38);
   const lineStartY = curY;
 
@@ -226,7 +213,6 @@ export function renderWatermark(canvas, videoSource, rawW, rawH, userData, meta)
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 2;
 
-  // Garis aksen kuning di kiri
   ctx.strokeStyle = '#F59E0B';
   ctx.lineWidth = Math.max(4, Math.round(base * 0.14));
   ctx.lineCap = 'round';
