@@ -14,13 +14,16 @@
     #cameraStream { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
     
     /* Efek Kaca untuk Bottom Sheet */
-    .ios-glass { background: rgba(28, 28, 30, 0.85); backdrop-filter: blur(24px) saturate(200%); -webkit-backdrop-filter: blur(24px) saturate(200%); border-top: 1px solid rgba(255,255,255,0.1); }
+    .ios-glass { background: rgba(28, 28, 30, 0.92); backdrop-filter: blur(24px) saturate(200%); -webkit-backdrop-filter: blur(24px) saturate(200%); border-top: 1px solid rgba(255,255,255,0.1); }
     
     /* Rotasi Ikon */
     .orient-icon { transition: transform 0.3s ease; }
     body[data-orient="landscape-ccw"] .orient-icon { transform: rotate(90deg); }
     body[data-orient="landscape-cw"] .orient-icon { transform: rotate(-90deg); }
     body[data-orient="upside-down"] .orient-icon { transform: rotate(180deg); }
+
+    /* Logo Overlay */
+    #liveLogo { position: absolute; top: 80px; right: 20px; width: 64px; height: 64px; object-fit: contain; z-index: 15; pointer-events: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
   </style>
 </head>
 <body class="font-sans antialiased" data-orient="portrait">
@@ -29,6 +32,9 @@
   <div class="absolute inset-0 bg-slate-950 z-0">
     <video id="cameraStream" autoplay playsinline muted></video>
     
+    <!-- Logo Overlay Live -->
+    <img id="liveLogo" src="assets/img/logo-bbws.svg" onerror="this.src='assets/img/logo.png'" alt="Logo">
+
     <!-- Watermark Overlay (Hanya Pratinjau) -->
     <div class="absolute left-4 bottom-32 z-20 pointer-events-none text-white drop-shadow-md">
       <div class="flex items-center gap-2 mb-1">
@@ -45,13 +51,13 @@
     
     <!-- Header -->
     <header class="pointer-events-auto flex justify-between items-center p-4 bg-gradient-to-b from-black/80 to-transparent">
-      <button onclick="window.location.href='home.html'" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20">
+      <button id="btnBack" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20">
         <i data-lucide="arrow-left" class="w-5 h-5 orient-icon"></i>
       </button>
       
       <span class="font-bold text-sm tracking-wide">Kamera Inspeksi</span>
       
-      <button onclick="openSettings()" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20">
+      <button id="btnOpenSettings" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20">
         <i data-lucide="settings" class="w-5 h-5 orient-icon"></i>
       </button>
     </header>
@@ -70,11 +76,11 @@
           <span class="text-[10px] font-bold">Laporan</span>
         </button>
         
-        <button onclick="takePhoto()" class="w-20 h-20 rounded-full border-4 border-white p-1.5 active:scale-90 transition-transform">
+        <button id="shutterBtn" class="w-20 h-20 rounded-full border-4 border-white p-1.5 active:scale-90 transition-transform">
           <div class="w-full h-full bg-white rounded-full"></div>
         </button>
         
-        <button onclick="showPreview()" class="flex flex-col items-center gap-1">
+        <button onclick="window.location.href='laporan.html'" class="flex flex-col items-center gap-1">
           <div id="galleryThumb" class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center overflow-hidden backdrop-blur-md border border-white/10">
             <i data-lucide="image" class="w-6 h-6"></i>
           </div>
@@ -95,7 +101,7 @@
           <h3 class="text-lg font-extrabold text-white">Pengaturan Watermark</h3>
           <p class="text-xs text-slate-400">Kustomisasi tampilan foto inspeksi.</p>
         </div>
-        <button onclick="closeSettings()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white">
+        <button id="btnCloseSettings" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -104,7 +110,7 @@
       <div class="space-y-4 mb-6">
         <label class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
           <span class="text-sm font-bold text-white">Tampilkan Logo</span>
-          <input type="checkbox" id="toggleLogo" checked onchange="updateWatermarkSettings()" class="w-5 h-5 accent-amber-400">
+          <input type="checkbox" id="toggleLogo" checked class="w-5 h-5 accent-amber-400">
         </label>
         
         <div class="grid grid-cols-4 gap-2">
@@ -138,7 +144,7 @@
         </div>
       </div>
 
-      <button onclick="closeSettings()" class="w-full py-3 rounded-xl bg-amber-400 text-black font-extrabold">Terapkan & Tutup</button>
+      <button id="btnApplySettings" class="w-full py-3 rounded-xl bg-amber-400 text-black font-extrabold">Terapkan & Tutup</button>
     </div>
   </div>
 
@@ -170,6 +176,43 @@
       updateLocation();
       loadGalleryStatus();
       processUploadQueue(); // Jalankan antrian upload di background
+      
+      // Pasang Event Listener
+      document.getElementById('btnBack').onclick = () => window.location.href='home.html';
+      document.getElementById('shutterBtn').onclick = takePhoto;
+      
+      // Setelan Event
+      const sheet = document.getElementById('settingsSheet');
+      document.getElementById('btnOpenSettings').onclick = () => {
+        sheet.classList.remove('hidden');
+        sheet.classList.add('flex');
+      };
+      document.getElementById('btnCloseSettings').onclick = () => {
+        sheet.classList.add('hidden');
+        sheet.classList.remove('flex');
+      };
+      document.getElementById('btnApplySettings').onclick = () => {
+        // Sinkronkan logo checkbox ke state
+        watermarkState.logo.visible = document.getElementById('toggleLogo').checked;
+        sheet.classList.add('hidden');
+        sheet.classList.remove('flex');
+        toast('Pengaturan diterapkan', 'success');
+      };
+
+      // Deteksi Rotasi Layar
+      const handleOrientation = () => {
+        const isLandscape = window.innerWidth > window.innerHeight;
+        watermarkState.orientation = isLandscape ? 'landscape-ccw' : 'portrait';
+        document.body.setAttribute('data-orient', watermarkState.orientation);
+      };
+      window.addEventListener('resize', handleOrientation);
+      handleOrientation();
+      
+      // Update Jam Real-time
+      setInterval(() => {
+        document.getElementById('wmTime').innerText = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      }, 1000);
+
     })();
 
     async function initCamera() {
@@ -248,22 +291,6 @@
     // ==========================================
     // LOGIKA PENGATURAN WATERMARK
     // ==========================================
-    function openSettings() {
-      const sheet = document.getElementById('settingsSheet');
-      sheet.classList.remove('hidden');
-      sheet.classList.add('flex');
-    }
-
-    function closeSettings() {
-      const sheet = document.getElementById('settingsSheet');
-      sheet.classList.add('hidden');
-      sheet.classList.remove('flex');
-    }
-
-    function updateWatermarkSettings() {
-      watermarkState.logo.visible = document.getElementById('toggleLogo').checked;
-    }
-
     function setLogoPos(pos) {
       watermarkState.logo.position = pos;
       ['top-left', 'top-right', 'bottom-left', 'bottom-right'].forEach(p => {
@@ -283,13 +310,6 @@
           : 'p-3 rounded-xl border border-white/10 bg-white/5 text-left';
       });
     }
-
-    // Deteksi Orientasi Layar (Untuk Watermark)
-    window.addEventListener('resize', () => {
-      const isLandscape = window.innerWidth > window.innerHeight;
-      watermarkState.orientation = isLandscape ? 'landscape-ccw' : 'portrait';
-      document.body.setAttribute('data-orient', watermarkState.orientation);
-    });
   </script>
 </body>
 </html>
