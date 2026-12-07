@@ -27,8 +27,7 @@
 
     /* Watermark Live */
     .live-wm { position: absolute; bottom: 120px; left: 16px; text-shadow: 0 1px 3px rgba(0,0,0,0.9); max-width: 80vw; pointer-events: none; font-family: 'Inter', sans-serif; transition: all 0.2s ease; }
-    .live-wm.theme-2, .live-wm.theme-3 { background: rgba(15, 23, 42, 0.85); padding: 12px 14px; border-radius: 12px; border-left: 4px solid #F59E0B; }
-    .live-wm .wm-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .live-wm .wm-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
     .live-wm .wm-badge { background: #F59E0B; color: #000; font-weight: 900; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
     .live-wm .wm-time { background: #fff; color: #000; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
     .live-wm .wm-mode { background: #1D4ED8; color: #fff; font-weight: 800; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
@@ -48,11 +47,13 @@
     .ios-glass { background: rgba(28, 28, 30, 0.97); backdrop-filter: blur(24px); border-top: 1px solid rgba(255,255,255,0.1); }
     
     /* UI Form Toggle */
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
     .toggle-row label { font-size: 14px; color: #fff; }
+    .toggle-row label.locked { color: #9CA3AF; font-style: italic; }
+    
     .tpl-thumb { border: 2px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 6px; cursor: pointer; transition: all 0.15s; background: rgba(255,255,255,0.05); }
     .tpl-thumb.active { border-color: #F59E0B; background: rgba(245,158,11,0.15); }
-    .tpl-thumb canvas { width: 100%; border-radius: 6px; }
+    .tpl-thumb canvas { width: 100%; border-radius: 6px; height: 80px; object-fit: cover; }
     .tpl-thumb p { font-size: 11px; font-weight: 700; color: #fff; text-align: center; margin-top: 4px; }
   </style>
 </head>
@@ -87,7 +88,9 @@
       </button>
       <span class="font-bold text-sm">Kamera Inspeksi</span>
       <div class="flex gap-2">
-        <!-- Tombol Flash -->
+        <button id="btnSwitchCam" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20 text-white">
+          <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+        </button>
         <button id="btnFlash" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20 text-white">
           <i data-lucide="zap-off" class="w-5 h-5"></i>
         </button>
@@ -148,18 +151,44 @@
       <!-- Pengaturan Toggle -->
       <p class="text-xs font-bold text-slate-400 mb-2">ELEMEN WATERMARK</p>
       <div class="mb-4">
-        <div class="toggle-row"><label>Logo</label><input type="checkbox" id="tglLogo" checked onchange="window.toggleElem('logo', this.checked)" class="accent-amber-400 w-5 h-5"></div>
-        <div class="toggle-row"><label>Waktu & Tanggal</label><input type="checkbox" id="tglTime" checked onchange="window.toggleElem('showTime', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row"><label>Logo Utama</label><input type="checkbox" id="tglLogo" checked onchange="window.toggleElem('logo', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row" id="rowTime">
+          <label id="lblTime">Waktu & Tanggal</label>
+          <input type="checkbox" id="tglTime" checked onchange="window.toggleElem('showTime', this.checked)" class="accent-amber-400 w-5 h-5">
+        </div>
         <div class="toggle-row"><label>Alamat</label><input type="checkbox" id="tglAddr" checked onchange="window.toggleElem('showAddr', this.checked)" class="accent-amber-400 w-5 h-5"></div>
-        <div class="toggle-row"><label>Koordinat</label><input type="checkbox" id="tglCoords" checked onchange="window.toggleElem('showCoords', this.checked)" class="accent-amber-400 w-5 h-5"></div>
-        <div class="toggle-row"><label>Cuaca</label><input type="checkbox" id="tglWeather" onchange="window.toggleElem('showWeather', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row" id="rowCoords">
+          <label id="lblCoords">Koordinat</label>
+          <input type="checkbox" id="tglCoords" checked onchange="window.toggleElem('showCoords', this.checked)" class="accent-amber-400 w-5 h-5">
+        </div>
+        <div class="toggle-row"><label>Peta (Mini)</label><input type="checkbox" id="tglMap" onchange="window.toggleElem('showMap', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row"><label>Kompas</label><input type="checkbox" id="tglCompass" onchange="window.toggleElem('showCompass', this.checked)" class="accent-amber-400 w-5 h-5"></div>
         <div class="toggle-row"><label>Catatan Khusus</label><input type="checkbox" id="tglNote" onchange="window.toggleElem('showNote', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row"><label>Logo Kecil (Dalam Teks)</label><input type="checkbox" id="tglSmallLogo" onchange="window.toggleElem('showSmallLogo', this.checked)" class="accent-amber-400 w-5 h-5"></div>
       </div>
 
       <!-- Input Catatan -->
       <div id="noteInputWrap" class="hidden mb-4">
-        <p class="text-xs font-bold text-slate-400 mb-1">Teks Catatan</p>
-        <input type="text" id="inpNote" placeholder="Ketik catatan..." class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2 text-white text-sm" oninput="window.setNote(this.value)">
+        <input type="text" id="inpNote" placeholder="Ketik catatan lapangan..." class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2 text-white text-sm" oninput="window.setNote(this.value)">
+      </div>
+
+      <!-- Pengaturan Logo Posisi & Size -->
+      <p class="text-xs font-bold text-slate-400 mb-2">POSISI LOGO UTAMA</p>
+      <div class="grid grid-cols-4 gap-1.5 mb-3">
+        <button onclick="window.setLogoPos('top-left')" id="pos-top-left" class="py-2 rounded bg-white/10 text-[11px] font-bold border border-white/20">Kiri Atas</button>
+        <button onclick="window.setLogoPos('top-right')" id="pos-top-right" class="py-2 rounded bg-amber-400 text-black text-[11px] font-bold border border-amber-500">Kanan Atas</button>
+        <button onclick="window.setLogoPos('bottom-left')" id="pos-bottom-left" class="py-2 rounded bg-white/10 text-[11px] font-bold border border-white/20">Kiri Bawah</button>
+        <button onclick="window.setLogoPos('bottom-right')" id="pos-bottom-right" class="py-2 rounded bg-white/10 text-[11px] font-bold border border-white/20">Kanan Bawah</button>
+      </div>
+      <div class="flex gap-3 mb-4">
+        <div class="flex-1">
+          <label class="text-[10px] text-slate-400">Ukuran</label>
+          <input type="range" min="32" max="128" value="64" oninput="window.setLogoSize(this.value)" class="w-full accent-amber-400">
+        </div>
+        <div class="flex-1">
+          <label class="text-[10px] text-slate-400">Transparansi</label>
+          <input type="range" min="10" max="100" value="100" oninput="window.setLogoOpacity(this.value)" class="w-full accent-amber-400">
+        </div>
       </div>
 
       <!-- Pengaturan Progres -->
@@ -188,6 +217,8 @@
     let latestCapturedBase64 = null;
     let videoTrack = null;
     let flashOn = false;
+    let facingMode = 'environment'; // 'environment' | 'user'
+    let currentCompassHeading = 0;
 
     (async function init() {
       if (window.lucide) lucide.createIcons();
@@ -208,10 +239,22 @@
       document.getElementById('shutterBtn').onclick = takePhoto;
       document.getElementById('btnOpenSettings').onclick = openSettings;
       document.getElementById('btnFlash').onclick = toggleFlash;
+      document.getElementById('btnSwitchCam').onclick = switchCamera;
 
       handleOrientation();
       window.addEventListener('resize', debouncedOrientation);
       if (window.screen?.orientation) screen.orientation.addEventListener('change', debouncedOrientation);
+
+      // Compass Listener
+      if (window.DeviceOrientationEvent) {
+        window.addEventListener('deviceorientationabsolute', (e) => {
+          if (e.alpha !== null) {
+            currentCompassHeading = Math.round(e.alpha);
+            document.getElementById('wmCoords').setAttribute('data-heading', currentCompassHeading);
+            refreshLivePreview();
+          }
+        });
+      }
     })();
 
     function debouncedOrientation() { setTimeout(handleOrientation, 100); }
@@ -231,12 +274,21 @@
 
     async function initCamera() {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } });
+        if (videoTrack) videoTrack.stop(); // Stop existing
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { facingMode: facingMode, width: { ideal: 1920 } } 
+        });
         document.getElementById('cameraStream').srcObject = stream;
         videoTrack = stream.getVideoTracks()[0];
         const caps = videoTrack.getCapabilities?.();
-        if (!caps?.torch) document.getElementById('btnFlash').style.display = 'none'; // Sembunyikan jika tak support
+        if (!caps?.torch) document.getElementById('btnFlash').style.display = 'none';
+        else document.getElementById('btnFlash').style.display = 'flex';
       } catch (err) { alert('Kamera Error: ' + err.message); }
+    }
+
+    async function switchCamera() {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      await initCamera();
     }
 
     async function toggleFlash() {
@@ -261,6 +313,8 @@
           document.getElementById('wmAddress').innerText = currentAddress;
           refreshLivePreview();
         } catch { document.getElementById('wmAddress').innerText = 'GPS Error'; }
+      }, (err) => {
+        document.getElementById('wmAddress').innerText = 'Sinyal GPS Lemah';
       });
     }
 
@@ -283,7 +337,6 @@
       });
     }
 
-    // Global Functions
     window.setMode = function(mode) {
       currentMode = String(mode);
       document.getElementById('wmMode').innerText = mode + '%';
@@ -301,6 +354,31 @@
       watermarkState.theme = themeId;
       const box = document.getElementById('liveWmBox');
       box.className = `live-wm theme-${themeId}`;
+      
+      // Handle rules for Timemark PUPR (theme 1)
+      if (themeId === 1) {
+        document.getElementById('tglTime').checked = true;
+        document.getElementById('tglTime').disabled = true;
+        document.getElementById('lblTime').innerText = "Waktu & Tanggal (Wajib)";
+        document.getElementById('lblTime').classList.add('locked');
+
+        document.getElementById('tglCoords').checked = true;
+        document.getElementById('tglCoords').disabled = true;
+        document.getElementById('lblCoords').innerText = "Koordinat (Wajib)";
+        document.getElementById('lblCoords').classList.add('locked');
+        
+        watermarkState.elements.showTime = true;
+        watermarkState.elements.showCoords = true;
+      } else {
+        document.getElementById('tglTime').disabled = false;
+        document.getElementById('lblTime').innerText = "Waktu & Tanggal";
+        document.getElementById('lblTime').classList.remove('locked');
+
+        document.getElementById('tglCoords').disabled = false;
+        document.getElementById('lblCoords').innerText = "Koordinat";
+        document.getElementById('lblCoords').classList.remove('locked');
+      }
+
       Object.keys(WATERMARK_TEMPLATES).forEach(t => document.getElementById('theme-' + t)?.classList.toggle('active', Number(t) === themeId));
       refreshLivePreview();
     };
@@ -315,6 +393,30 @@
       watermarkState.elements.noteText = val;
       document.getElementById('wmNote').innerText = val ? 'Ket: ' + val : '';
       document.getElementById('wmNote').classList.toggle('hidden', !val);
+      refreshLivePreview();
+    };
+
+    window.setLogoPos = function(pos) {
+      watermarkState.logo.position = pos;
+      document.getElementById('liveLogo').className = `live-logo pos-${pos}`;
+      ['top-left', 'top-right', 'bottom-left', 'bottom-right'].forEach(p => {
+        document.getElementById('pos-' + p).className = (p === pos) 
+          ? 'py-2 rounded bg-amber-400 text-black text-[11px] font-bold border border-amber-500' 
+          : 'py-2 rounded bg-white/10 text-[11px] font-bold border border-white/20';
+      });
+      refreshLivePreview();
+    };
+
+    window.setLogoSize = function(val) {
+      watermarkState.logo.size = Number(val);
+      document.getElementById('liveLogo').style.width = (val / 64 * 56) + 'px';
+      document.getElementById('liveLogo').style.height = (val / 64 * 56) + 'px';
+      refreshLivePreview();
+    };
+
+    window.setLogoOpacity = function(val) {
+      watermarkState.logo.opacity = Number(val);
+      document.getElementById('liveLogo').style.opacity = val / 100;
       refreshLivePreview();
     };
 
@@ -346,7 +448,8 @@
         const meta = {
           mode: currentMode, time_label: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
           date_label: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-          address: currentAddress, coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`, petugas_id: userProfile?.id_petugas || 'TAMU'
+          address: currentAddress, coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`, 
+          heading: currentCompassHeading, petugas_id: userProfile?.id_petugas || 'TAMU'
         };
         const canvas = document.getElementById('photoCanvas');
         latestCapturedBase64 = renderWatermark(canvas, video, video.videoWidth, video.videoHeight, userProfile || {}, meta);
@@ -364,7 +467,8 @@
         renderLivePreviewToCanvas(cvs, {
           mode: currentMode, time_label: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
           date_label: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-          address: currentAddress, coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`, petugas_id: userProfile?.id_petugas || 'TAMU'
+          address: currentAddress, coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`, 
+          heading: currentCompassHeading, petugas_id: userProfile?.id_petugas || 'TAMU'
         });
       } catch (e) { console.warn(e); }
     }
