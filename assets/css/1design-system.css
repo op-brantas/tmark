@@ -1,0 +1,201 @@
+/* ============================================================
+   design-system.css — Single source of truth untuk style
+   Import di semua halaman SETELAH Tailwind CDN.
+   ============================================================ */
+
+:root {
+  /* Warna PUPR */
+  --pupr-navy: #0B1120;
+  --pupr-navy-2: #0F172A;
+  --pupr-deep: #1E3A8A;
+  --pupr-blue: #1D4ED8;
+  --pupr-blue-soft: rgba(29, 78, 216, 0.12);
+  --pupr-blue-light: #2563EB;
+  --pupr-gold: #F59E0B;
+  --pupr-amber: #FBBF24;
+
+  /* Netral */
+  --bg-app: #EEF2F6;
+  --bg-app-2: #F8FAFC;
+  --text-main: #0F172A;
+  --text-sec: #64748B;
+  --border-soft: rgba(30, 58, 138, 0.08);
+  --border-strong: rgba(30, 58, 138, 0.16);
+
+  /* Status */
+  --success: #059669;
+  --success-bg: #ECFDF5;
+  --warning: #D97706;
+  --warning-bg: #FFFBEB;
+  --danger: #DC2626;
+  --danger-bg: #FEF2F2;
+
+  /* Radius & shadow */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.10);
+
+  /* Font */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(circle at 88% 4%, rgba(29, 78, 216, 0.06), transparent 42%),
+    radial-gradient(circle at 12% 18%, rgba(245, 158, 11, 0.07), transparent 38%);
+  color: var(--text-main);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- GLASS ---------- */
+.glass-panel,
+.glass-surface {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- TOAST ---------- */
+.global-toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: rgba(15, 23, 42, 0.95);
+  color: #fff;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  max-width: min(90vw, 420px);
+  animation: toastSlideIn 0.25s ease-out;
+}
+.global-toast.hidden { display: none; }
+.global-toast-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--success); flex-shrink: 0;
+}
+.global-toast-dot.error { background: var(--danger); }
+.global-toast-dot.warning { background: var(--pupr-gold); }
+.global-toast-dot.info { background: var(--pupr-blue-light); }
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translate(-50%, -12px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ---------- MODAL KONFIRMASI ---------- */
+.ui-modal-overlay {
+  position: fixed; inset: 0; z-index: 9998;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  animation: fadeIn 0.15s ease-out;
+}
+.ui-modal-box {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  max-width: 400px; width: 100%;
+  box-shadow: var(--shadow-lg);
+}
+.ui-modal-title {
+  font-size: 16px; font-weight: 800;
+  color: var(--text-main); margin: 0 0 8px;
+}
+.ui-modal-message {
+  font-size: 13px; color: var(--text-sec);
+  line-height: 1.5; margin: 0 0 20px;
+}
+.ui-modal-actions {
+  display: flex; gap: 10px; justify-content: flex-end;
+}
+
+/* ---------- BUTTONS ---------- */
+.ui-btn {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 700;
+  border: none; cursor: pointer;
+  transition: all 0.15s ease;
+}
+.ui-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-btn-primary { background: var(--pupr-blue); color: #fff; }
+.ui-btn-primary:hover:not(:disabled) { background: var(--pupr-deep); }
+.ui-btn-danger { background: var(--danger); color: #fff; }
+.ui-btn-danger:hover:not(:disabled) { background: #B91C1C; }
+.ui-btn-ghost { background: #F1F5F9; color: var(--text-main); }
+.ui-btn-ghost:hover:not(:disabled) { background: #E2E8F0; }
+
+/* ---------- EMPTY / ERROR / SKELETON ---------- */
+.ui-empty {
+  text-align: center; padding: 40px 20px;
+}
+.ui-empty-icon { font-size: 36px; margin-bottom: 12px; }
+.ui-empty-title {
+  font-size: 14px; font-weight: 800;
+  color: var(--text-main); margin: 0 0 4px;
+}
+.ui-empty-desc {
+  font-size: 12px; color: var(--text-sec);
+  margin: 0 0 16px;
+}
+.ui-empty-retry { margin-top: 8px; }
+
+.ui-skeleton-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px; border-bottom: 1px solid #F1F5F9;
+}
+.ui-skeleton {
+  background: linear-gradient(90deg, #F1F5F9 25%, #E2E8F0 50%, #F1F5F9 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 6px;
+}
+.ui-skeleton-circle { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; }
+.ui-skeleton-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.ui-skeleton-line { height: 12px; }
+.ui-skeleton-line.w-70 { width: 70%; }
+.ui-skeleton-line.w-40 { width: 40%; }
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; } to { opacity: 1; }
+}
+
+/* ---------- BADGE ---------- */
+.badge {
+  display: inline-block; padding: 4px 10px;
+  border-radius: 8px; font-size: 10px;
+  font-weight: 800; letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.badge-blue { background: var(--pupr-blue-soft); color: var(--pupr-blue); }
+.badge-green { background: var(--success-bg); color: var(--success); }
+.badge-yellow { background: var(--warning-bg); color: var(--warning); }
+.badge-red { background: var(--danger-bg); color: var(--danger); }
+
+/* ---------- UTILITIES ---------- */
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.tabular-nums { font-variant-numeric: tabular-nums; }

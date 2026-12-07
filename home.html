@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
+  <title>Beranda - BBWS Brantas</title>
+
+  <!-- Default Awal: Light Mode (kecuali user pernah memilih Dark Mode) -->
+  <script>
+    (function() {
+      const saved = localStorage.getItem('bbws_theme');
+      const theme = saved === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
+    })();
+  </script>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['selector', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: { 
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'], 
+            mono: ['"SF Mono"', 'JetBrains Mono', 'monospace'] 
+          },
+          colors: {
+            pupr: { navy: '#0F172A', deep: '#1E3A8A', blue: '#1D4ED8', gold: '#F59E0B', amber: '#FBBF24' },
+            ios: { bg: '#F2F2F7', card: '#FFFFFF', label: '#1C1C1E', secondary: '#8E8E93', blue: '#007AFF' }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="assets/css/design-system.css">
+
+  <style>
+    /* HERO SECTION (STRETCHY HEADER ON OVERSCROLL) */
+    .hero-section {
+      background: linear-gradient(145deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%);
+      border-radius: 26px;
+      position: relative;
+      color: white;
+      min-height: 215px;
+      overflow: visible;
+      box-shadow: 0 16px 32px -10px rgba(29, 78, 216, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      transform-origin: top center;
+      will-change: transform;
+    }
+    .hero-bg-overlay {
+      position: absolute; inset: 0; border-radius: 26px;
+      overflow: hidden; pointer-events: none; z-index: 0;
+    }
+    .hero-bg-overlay::after {
+      content: ''; position: absolute; right: -20px; top: -30px; width: 240px; height: 240px;
+      background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, transparent 70%);
+    }
+    .hero-content {
+      position: relative; z-index: 10;
+      padding: 28px 36px 28px 40px;
+      width: 62%; max-width: 560px;
+    }
+    .hero-img {
+      position: absolute; right: 12px; bottom: 0;
+      height: 114%; max-height: 250px;
+      object-fit: contain; object-position: bottom right;
+      pointer-events: none; z-index: 5;
+      border-bottom-right-radius: 26px;
+      filter: drop-shadow(-6px 8px 14px rgba(15, 23, 42, 0.28));
+      transform-origin: bottom center;
+      will-change: transform;
+    }
+    @media (max-width: 640px) {
+      .hero-section { min-height: 205px; margin-top: 10px; }
+      .hero-content { width: 65%; max-width: none; padding: 20px 16px 20px 22px; }
+      .hero-img { height: 112%; max-height: 228px; right: -15px; bottom: 0; }
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body class="font-sans antialiased">
+
+  <!-- Wadah Sidebar Desktop -->
+  <div id="app-sidebar"></div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content lg:pl-[260px] transition-all duration-300">
+    
+    <!-- Wadah Mobile Header -->
+    <div id="app-header"></div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-1 pb-6 sm:py-6 space-y-6 sm:space-y-8">
+
+      <!-- Mobile Large Title Area -->
+      <div id="largeTitleBlock" class="large-title-container">
+        <p id="greeting" class="text-[12px] font-semibold text-[#8E8E93] tracking-tight leading-none mb-1">Selamat Datang,</p>
+        <h1 id="userName" class="text-[28px] font-extrabold text-[var(--text-main)] tracking-tight leading-tight">Memuat...</h1>
+      </div>
+
+      <!-- Desktop Header Title -->
+      <div class="hidden lg:flex items-end justify-between">
+        <div>
+          <p id="greetingDesktop" class="text-sm font-semibold text-[#8E8E93]">Selamat Datang,</p>
+          <h1 id="userNameDesktop" class="text-3xl font-extrabold text-[var(--text-main)] tracking-tight mt-0.5">Memuat...</h1>
+          <p id="userMetaSub" class="text-sm font-medium text-[#8E8E93] mt-1">Petugas Operasi & Pemeliharaan</p>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button id="btnThemeDesktop" class="px-4 py-2.5 bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 rounded-2xl text-sm font-semibold text-[var(--text-main)] flex items-center gap-2 shadow-xs hover:opacity-90 transition ios-tap">
+            <i id="iconThemeDesktop" data-lucide="sun" class="w-4 h-4 text-[#FF9F0A]"></i>
+            <span id="labelThemeDesktop">Mode Terang</span>
+          </button>
+
+          <button id="btnRefresh" class="px-5 py-2.5 bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 rounded-2xl text-sm font-semibold text-[var(--text-main)] flex items-center gap-2 shadow-xs hover:opacity-90 transition ios-tap">
+            <svg id="refreshIcon" class="w-4 h-4 text-[#007AFF]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Sinkronkan
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero Section -->
+      <section class="hero-section" id="stretchyHero">
+        <div class="hero-bg-overlay"></div>
+        <div class="hero-content">
+          <span class="inline-flex items-center px-2.5 py-0.5 bg-white/20 rounded-full text-[10px] font-bold tracking-wider uppercase mb-2.5 backdrop-blur-md border border-white/15">BBWS Brantas</span>
+          <h2 class="text-[22px] sm:text-3xl font-extrabold tracking-tight leading-tight mb-1.5">Siap Bekerja?</h2>
+          <p class="text-[12px] sm:text-sm text-blue-100/90 mb-4 sm:mb-6 max-w-sm leading-relaxed">Laporkan kondisi lapangan hari ini dengan presisi waktu 0%, 50%, dan 100%.</p>
+          <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 max-w-[165px] sm:max-w-none">
+            <a href="kamera.html" class="px-4 py-2.5 bg-[#FFCC00] hover:bg-amber-400 text-[#1C1C1E] font-bold rounded-full text-[13px] sm:text-sm text-center transition shadow-md shadow-black/15 ios-tap">Ambil Foto &rarr;</a>
+            <a href="laporan.html" class="px-4 py-2 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white font-semibold rounded-full text-[13px] sm:text-sm text-center transition ios-tap">Form Laporan</a>
+          </div>
+        </div>
+        <img id="heroPopoutImg" src="assets/img/pegawai.png" class="hero-img">
+      </section>
+
+      <!-- Ringkasan Kinerja -->
+      <section>
+        <h2 class="text-[17px] sm:text-lg font-bold text-[var(--text-main)] tracking-tight mb-2.5 px-0.5">Ringkasan Kinerja</h2>
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+          <div class="ios-card p-4 flex items-center justify-between ios-tap">
+            <div>
+              <p class="text-[12px] font-semibold text-[#8E8E93] mb-1">Total Aktivitas</p>
+              <h3 id="statKirim" class="text-[28px] leading-none font-extrabold text-[#007AFF] tracking-tight tabular-nums">0</h3>
+            </div>
+            <div class="ios-squircle ios-squircle-sm icon-3d-royal flex"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+          </div>
+          <div class="ios-card p-4 flex items-center justify-between ios-tap">
+            <div>
+              <p class="text-[12px] font-semibold text-[#8E8E93] mb-1">Terverifikasi</p>
+              <h3 id="statVerif" class="text-[28px] leading-none font-extrabold text-[#34C759] tracking-tight tabular-nums">0</h3>
+            </div>
+            <div class="ios-squircle ios-squircle-sm icon-3d-emerald flex"><i data-lucide="check-circle" class="w-5 h-5"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Akses Cepat -->
+      <section>
+        <h2 class="text-[17px] sm:text-lg font-bold text-[var(--text-main)] tracking-tight mb-2.5 px-0.5">Akses Cepat</h2>
+        <div class="grid grid-cols-4 gap-2.5 sm:gap-4">
+          <a href="kamera.html" class="ios-card py-3.5 px-2 flex flex-col items-center justify-center gap-2 ios-tap">
+            <div class="ios-squircle icon-3d-amber"><i data-lucide="camera" class="w-5 h-5"></i></div>
+            <span class="text-[11px] font-semibold text-[var(--text-main)] tracking-tight text-center">Kamera</span>
+          </a>
+          <a href="laporan.html" class="ios-card py-3.5 px-2 flex flex-col items-center justify-center gap-2 ios-tap">
+            <div class="ios-squircle icon-3d-royal"><i data-lucide="file-plus" class="w-5 h-5"></i></div>
+            <span class="text-[11px] font-semibold text-[var(--text-main)] tracking-tight text-center">Laporan</span>
+          </a>
+          <a href="tugas.html" class="ios-card py-3.5 px-2 flex flex-col items-center justify-center gap-2 relative ios-tap">
+            <div class="ios-squircle icon-3d-emerald"><i data-lucide="clipboard-check" class="w-5 h-5"></i></div>
+            <span class="text-[11px] font-semibold text-[var(--text-main)] tracking-tight text-center">Tugas</span>
+            <span id="activeTaskBadge" class="absolute top-2 right-2 bg-[#FF3B30] text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full shadow-xs ring-2 ring-white dark:ring-[#1C1C1E] hidden">0</span>
+          </a>
+          <a href="raport.html" class="ios-card py-3.5 px-2 flex flex-col items-center justify-center gap-2 ios-tap">
+            <div class="ios-squircle icon-3d-sky"><i data-lucide="bar-chart-2" class="w-5 h-5"></i></div>
+            <span class="text-[11px] font-semibold text-[var(--text-main)] tracking-tight text-center">Raport</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Riwayat Terakhir -->
+      <section>
+        <div class="flex items-center justify-between mb-2.5 px-0.5">
+          <h2 class="text-[17px] sm:text-lg font-bold text-[var(--text-main)] tracking-tight">Riwayat Terakhir</h2>
+          <a href="raport.html" class="text-[13px] font-semibold text-[#007AFF] active:opacity-60 transition">Lihat Semua</a>
+        </div>
+        <div id="riwayatList">
+          <!-- Diisi JS -->
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Wadah Bottom Nav Mobile -->
+  <div id="app-bottom-nav"></div>
+
+  <!-- SCRIPT -->
+  <script type="module">
+    import { requireAuth, getCachedProfile } from './assets/js/guard.js';
+    import { getDashboardData } from './assets/js/api.js';
+    import { emptyState, errorState, skeleton, toast } from './assets/js/ui.js';
+    import { toIsoDate, driveUrl, escapeHtml } from './assets/js/format.js';
+    import { COLUMNS } from './assets/js/config.js';
+    import { renderLayout, updateLayoutProfile } from './assets/js/layout.js';
+
+    let currentProfile = null;
+    let reports = [];
+
+    (async function init() {
+      // 1) Tampilkan header/nav/judul LANGSUNG dari cache, tanpa menunggu jaringan
+      const cached = getCachedProfile();
+      renderLayout('home', cached?.nama || 'Petugas', cached, {
+        showSync: true,
+        onSync: () => loadData(true)
+      });
+      if (cached) { currentProfile = cached; renderHeader(); }
+
+      // 2) Verifikasi sesi, lalu segarkan dengan data terbaru
+      const fresh = await requireAuth();
+      if (!fresh) return;
+      currentProfile = fresh;
+      updateLayoutProfile(fresh, fresh.nama || 'Petugas');
+      renderHeader();
+      document.getElementById('btnRefresh')?.addEventListener('click', () => loadData(true));
+      
+      await loadData();
+      initStretchyHeader();
+    })();
+
+    function renderHeader() {
+      const nama = currentProfile.nama || 'Petugas';
+      document.getElementById('userName').textContent = nama;
+      document.getElementById('userNameDesktop').textContent = nama;
+      
+      const meta = `${currentProfile[COLUMNS.users.jabatan] || 'Petugas'} • ${currentProfile[COLUMNS.users.daerahIrigasi] || '-'}`;
+      document.getElementById('userMetaSub').textContent = meta;
+
+      const foto = currentProfile[COLUMNS.users.fotoApps] || currentProfile[COLUMNS.users.fotoPegawai];
+      if (foto) {
+        document.getElementById('heroPopoutImg').src = driveUrl(foto, 'assets/img/pegawai.png');
+      }
+    }
+
+    async function loadData(isManual) {
+      if (isManual) {
+        const iconDesktop = document.getElementById('refreshIcon');
+        const iconMobile = document.getElementById('mobileSyncIcon');
+        iconDesktop?.classList.add('animate-spin');
+        iconMobile?.classList.add('animate-spin');
+        setTimeout(() => {
+          iconDesktop?.classList.remove('animate-spin');
+          iconMobile?.classList.remove('animate-spin');
+        }, 650);
+      }
+
+      skeleton(document.getElementById('riwayatList'), 3);
+
+      const result = await getDashboardData(currentProfile[COLUMNS.users.id]);
+      
+      if (result.error) {
+        if (result.error.code === 'PGRST116' || result.error.message?.includes('schema cache')) { 
+           renderRecent();
+           return;
+        }
+        errorState(document.getElementById('riwayatList'), result.error.message, () => loadData(true));
+        return;
+      }
+
+      reports = result.reports || [];
+      
+      document.getElementById('statKirim').textContent = reports.length;
+      document.getElementById('statVerif').textContent = reports.filter(r => (r.status_verifikasi || r.status) === 'diverifikasi').length;
+      
+      if (result.tugasCount > 0) {
+        const badge = document.getElementById('activeTaskBadge');
+        badge.textContent = result.tugasCount;
+        badge.classList.remove('hidden');
+      }
+
+      renderRecent();
+      if (isManual) toast('Data berhasil disinkronkan', 'success');
+    }
+
+    function renderRecent() {
+      const list = document.getElementById('riwayatList');
+      const recent = reports.slice(0, 3);
+
+      if (recent.length === 0) {
+        emptyState(list, { icon: '📋', title: 'Belum ada laporan', desc: 'Mulai ambil foto lapangan hari ini.' });
+        return;
+      }
+
+      list.innerHTML = '<div class="ios-list">' + recent.map(item => {
+        const st = item.status_verifikasi || item.status || 'menunggu';
+        let badgeClass = 'bg-[#FF9F0A]/15 text-[#D97706]';
+        let badgeText = 'Menunggu';
+        if (st === 'diverifikasi') { badgeClass = 'bg-[#34C759]/15 text-[#248A3D]'; badgeText = 'Disetujui'; }
+        if (st === 'ditolak') { badgeClass = 'bg-[#FF3B30]/15 text-[#D70015]'; badgeText = 'Revisi'; }
+
+        const thumb = driveUrl(item.foto_100_drive_id || item.foto_0_drive_id, 'assets/img/pegawai.png');
+        const judul = item.nama_saluran || item.jenis_pekerjaan || 'Laporan Harian OP';
+
+        return `
+          <div class="ios-row">
+            <img src="${thumb}" class="w-[46px] h-[46px] rounded-[11px] object-cover bg-slate-200 dark:bg-slate-800 shrink-0 ring-1 ring-black/5" onerror="this.src='assets/img/pegawai.png'">
+            <div class="flex-1 min-w-0">
+              <h4 class="text-[16px] font-semibold text-[var(--text-main)] tracking-[-0.02em] truncate">${escapeHtml(judul)}</h4>
+              <p class="text-[13px] text-[#8E8E93] truncate mt-0.5">${escapeHtml(item.daerah_irigasi || '-')} • ${item.tanggal || toIsoDate(item.created_at)}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeClass} shrink-0">${badgeText}</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 ios-chevron"></i>
+          </div>
+        `;
+      }).join('') + '</div>';
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function initStretchyHeader() {
+      const hero = document.getElementById('stretchyHero');
+      const heroImg = document.getElementById('heroPopoutImg');
+      if (!hero || !heroImg) return;
+      let startY = 0;
+      let isPulling = false;
+
+      window.addEventListener('touchstart', (e) => {
+        if (window.scrollY <= 0) {
+          startY = e.touches[0].clientY;
+          isPulling = true;
+          hero.style.transition = 'none';
+          heroImg.style.transition = 'none';
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!isPulling || window.scrollY > 0) return;
+        const deltaY = e.touches[0].clientY - startY;
+        if (deltaY > 0) {
+          const stretch = Math.min(deltaY * 0.35, 85);
+          const scale = 1 + (stretch / 480);
+          hero.style.transform = `scaleY(${scale}) translateY(${stretch * 0.15}px)`;
+          heroImg.style.transform = `scale(${1 + stretch / 340}) translateY(${-stretch * 0.08}px)`;
+        }
+      }, { passive: true });
+
+      const resetStretch = () => {
+        if (!isPulling) return;
+        isPulling = false;
+        hero.style.transition = 'transform 0.45s cubic-bezier(0.32, 0.72, 0, 1)';
+        heroImg.style.transition = 'transform 0.45s cubic-bezier(0.32, 0.72, 0, 1)';
+        hero.style.transform = 'scaleY(1) translateY(0)';
+        heroImg.style.transform = 'scale(1) translateY(0)';
+      };
+
+      window.addEventListener('touchend', resetStretch, { passive: true });
+      window.addEventListener('touchcancel', resetStretch, { passive: true });
+    }
+  </script>
+</body>
+</html>

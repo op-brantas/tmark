@@ -1,0 +1,267 @@
+/* ============================================================
+   design-system.css — Single source of truth untuk style (iOS Edition)
+   Import di semua halaman SETELAH Tailwind CDN.
+   ============================================================ */
+
+:root {
+  /* Warna PUPR & iOS System Palette */
+  --pupr-navy: #0F172A;
+  --pupr-navy-2: #1C1C1E;
+  --pupr-deep: #1E3A8A;
+  --pupr-blue: #007AFF;          /* iOS System Blue */
+  --pupr-blue-soft: rgba(0, 122, 255, 0.12);
+  --pupr-blue-light: #0A84FF;
+  --pupr-gold: #FF9F0A;          /* iOS System Orange/Amber */
+  --pupr-amber: #FFCC00;         /* iOS System Yellow */
+
+  /* Netral (iOS Grouped Background & Labels) */
+  --bg-app: #F2F2F7;
+  --bg-app-2: #FFFFFF;
+  --text-main: #1C1C1E;
+  --text-sec: #8E8E93;
+  --border-soft: rgba(60, 60, 67, 0.08);
+  --border-strong: rgba(60, 60, 67, 0.16);
+
+  /* Status (iOS System Colors) */
+  --success: #34C759;
+  --success-text: #248A3D;
+  --success-bg: rgba(52, 199, 89, 0.14);
+  --warning: #FF9F0A;
+  --warning-text: #B25000;
+  --warning-bg: rgba(255, 159, 10, 0.15);
+  --danger: #FF3B30;
+  --danger-text: #D70015;
+  --danger-bg: rgba(255, 59, 48, 0.14);
+
+  /* Radius & Shadow Khas iOS */
+  --radius-sm: 14px;
+  --radius-md: 18px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.05), 0 2px 6px rgba(0, 0, 0, 0.02);
+  --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06);
+
+  /* Font */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', sans-serif;
+  --font-mono: 'SF Mono', 'JetBrains Mono', monospace;
+
+  /* Safe Area iPhone */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { 
+  box-sizing: border-box; 
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---------- GLASS & iOS CARD ---------- */
+.glass-panel,
+.glass-surface,
+.ios-card {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 0.5px solid var(--border-soft);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.2s ease;
+}
+
+.ios-tap:active {
+  transform: scale(0.96);
+}
+
+/* ---------- TOAST (DYNAMIC ISLAND STYLE) ---------- */
+.global-toast {
+  position: fixed;
+  top: calc(14px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  background: rgba(28, 28, 30, 0.92);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  color: #FFFFFF;
+  border-radius: 9999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  max-width: min(92vw, 400px);
+  animation: toastSpringIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.global-toast.hidden { display: none; }
+.global-toast-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--success); flex-shrink: 0;
+  box-shadow: 0 0 8px var(--success);
+}
+.global-toast-dot.error { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+.global-toast-dot.warning { background: var(--pupr-gold); box-shadow: 0 0 8px var(--pupr-gold); }
+.global-toast-dot.info { background: var(--pupr-blue-light); box-shadow: 0 0 8px var(--pupr-blue-light); }
+
+@keyframes toastSpringIn {
+  0% { opacity: 0; transform: translate(-50%, -24px) scale(0.9); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+/* ---------- MODAL KONFIRMASI (NATIVE iOS ALERT DIALOG) ---------- */
+.ui-modal-overlay {
+  position: fixed; inset: 0; z-index: 9998;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.18s ease-out;
+}
+.ui-modal-box {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(200%) blur(28px);
+  -webkit-backdrop-filter: saturate(200%) blur(28px);
+  border-radius: 20px;
+  padding: 22px 0 0 0;
+  max-width: 300px; width: 100%;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  border: 0.5px solid rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+  animation: modalPopIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ui-modal-title {
+  font-size: 17px; font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+  margin: 0 0 6px;
+  padding: 0 18px;
+}
+.ui-modal-message {
+  font-size: 13px; color: var(--text-main);
+  opacity: 0.85;
+  line-height: 1.4;
+  margin: 0 0 20px;
+  padding: 0 18px;
+}
+.ui-modal-actions {
+  display: flex;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.18);
+}
+.ui-modal-actions .ui-btn {
+  flex: 1;
+  border-radius: 0;
+  padding: 13px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  background: transparent;
+}
+.ui-modal-actions .ui-btn:first-child {
+  border-right: 0.5px solid rgba(60, 60, 67, 0.18);
+}
+.ui-modal-actions .ui-btn:active {
+  background: rgba(60, 60, 67, 0.08);
+  transform: none;
+}
+.ui-modal-actions .ui-btn-ghost { color: var(--pupr-blue); font-weight: 400; }
+.ui-modal-actions .ui-btn-primary { color: var(--pupr-blue); font-weight: 700; }
+.ui-modal-actions .ui-btn-danger { color: var(--danger); font-weight: 700; }
+
+@keyframes modalPopIn {
+  0% { opacity: 0; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- BUTTONS (GENERAL) ---------- */
+.ui-btn {
+  padding: 11px 18px;
+  border-radius: 9999px;
+  font-size: 14px; font-weight: 600;
+  border: none; cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.ui-btn:active:not(:disabled) { transform: scale(0.96); }
+.ui-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-btn-primary { background: var(--pupr-blue); color: #fff; }
+.ui-btn-primary:hover:not(:disabled) { background: #0066CC; }
+.ui-btn-danger { background: var(--danger); color: #fff; }
+.ui-btn-danger:hover:not(:disabled) { background: #D70015; }
+.ui-btn-ghost { background: rgba(118, 118, 128, 0.12); color: var(--text-main); }
+.ui-btn-ghost:hover:not(:disabled) { background: rgba(118, 118, 128, 0.18); }
+
+/* ---------- EMPTY / ERROR / SKELETON ---------- */
+.ui-empty {
+  text-align: center;
+  padding: 36px 20px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: var(--radius-lg);
+  border: 0.5px solid var(--border-soft);
+}
+.ui-empty-icon { font-size: 38px; margin-bottom: 10px; line-height: 1; }
+.ui-empty-title {
+  font-size: 16px; font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-main); margin: 0 0 4px;
+}
+.ui-empty-desc {
+  font-size: 13px; color: var(--text-sec);
+  margin: 0 0 16px;
+}
+.ui-empty-retry { margin-top: 8px; }
+
+.ui-skeleton-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-lg);
+  border: 0.5px solid var(--border-soft);
+  margin-bottom: 10px;
+}
+.ui-skeleton {
+  background: linear-gradient(90deg, #E5E5EA 25%, #F2F2F7 50%, #E5E5EA 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 8px;
+}
+.ui-skeleton-circle { width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0; }
+.ui-skeleton-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.ui-skeleton-line { height: 12px; }
+.ui-skeleton-line.w-70 { width: 70%; }
+.ui-skeleton-line.w-40 { width: 40%; }
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; } to { opacity: 1; }
+}
+
+/* ---------- BADGE (iOS PILL STYLE) ---------- */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 4px 10px;
+  border-radius: 9999px; font-size: 11px;
+  font-weight: 700; letter-spacing: -0.01em;
+}
+.badge-blue { background: var(--pupr-blue-soft); color: var(--pupr-blue); }
+.badge-green { background: var(--success-bg); color: var(--success-text); }
+.badge-yellow { background: var(--warning-bg); color: var(--warning-text); }
+.badge-red { background: var(--danger-bg); color: var(--danger-text); }
+
+/* ---------- UTILITIES ---------- */
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.tabular-nums { font-variant-numeric: tabular-nums; }

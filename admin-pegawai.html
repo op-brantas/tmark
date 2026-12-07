@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
+  <title>Kelola Pegawai - BBWS Brantas</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <script>
+    (function() {
+      const saved = localStorage.getItem('bbws_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved || (prefersDark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
+    })();
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['selector', '[data-theme="dark"]'],
+      theme: {
+        extend: { fontFamily: { sans: ['-apple-system', 'Inter', 'sans-serif'] } }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="assets/css/design-system.css">
+  
+  <style>
+    /* Form Styling */
+    .ios-input { 
+      width: 100%; padding: 12px 14px; border-radius: 12px; 
+      border: 1px solid var(--border-soft); 
+      background: var(--bg-app-2); color: var(--text-main);
+      font-size: 14px; font-weight: 500; transition: border-color 0.15s; 
+    }
+    .ios-input:focus { outline: none; border-color: var(--pupr-blue); box-shadow: 0 0 0 3px var(--pupr-blue-soft); }
+    .ios-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-sec); margin-bottom: 6px; margin-left: 4px; }
+
+    /* Sembunyikan scrollbar */
+    .table-container::-webkit-scrollbar { display: none; }
+    .table-container { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Kunci scroll body saat modal terbuka */
+    body.modal-open { overflow: hidden; }
+  </style>
+</head>
+<body class="font-sans antialiased pb-[100px] bg-[var(--bg-app)] text-[var(--text-main)]">
+
+  <!-- Wadah Layout -->
+  <div id="app-sidebar"></div>
+  <div class="main-content lg:pl-[260px] transition-all duration-300">
+    <div id="app-header"></div>
+
+    <!-- Konten Utama -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      
+      <!-- Judul & Tombol Tambah -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--text-main)] tracking-tight">Kelola Pegawai</h1>
+          <p class="text-[13px] font-medium text-[var(--text-sec)] mt-1">Manajemen akun PPA, Pekarya, Staf Pengamat.</p>
+        </div>
+        <button id="btnTambah" class="ios-tap px-5 py-2.5 rounded-2xl bg-[var(--pupr-blue)] text-white font-bold text-[14px] shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2">
+          <i data-lucide="plus" class="w-5 h-5"></i> Tambah Pegawai
+        </button>
+      </div>
+
+      <!-- Kotak Pencarian -->
+      <div class="relative">
+        <i data-lucide="search" class="w-5 h-5 text-[var(--text-sec)] absolute left-4 top-3.5"></i>
+        <input type="text" id="searchInput" placeholder="Cari nama atau ID petugas..." class="w-full pl-12 pr-4 py-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-app-2)] text-[14px] font-medium text-[var(--text-main)] focus:outline-none focus:border-[var(--pupr-blue)] shadow-sm">
+      </div>
+
+      <!-- Tabel Pegawai (Desktop & Mobile) -->
+      <div class="ios-card overflow-hidden">
+        <div class="table-container overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-black/5 dark:bg-white/5 border-b border-[var(--border-soft)] text-[11px] font-extrabold text-[var(--text-sec)] uppercase tracking-wider">
+                <th class="px-5 py-4">ID Petugas</th>
+                <th class="px-5 py-4">Nama Lengkap</th>
+                <th class="px-5 py-4">Role & Status</th>
+                <th class="px-5 py-4 hidden md:table-cell">Daerah Irigasi</th>
+                <th class="px-5 py-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-[var(--border-soft)] text-[13px]">
+              <!-- Diisi oleh JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Wadah Bottom Nav -->
+  <div id="app-bottom-nav"></div>
+
+  <!-- ============================================================
+       MODAL TAMBAH / EDIT PEGAWAI
+       ============================================================ -->
+  <div id="modalPegawai" class="hidden fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm items-center justify-center p-4 sm:p-6">
+    
+    <!-- Kotak Modal -->
+    <div class="bg-[var(--bg-app-2)] rounded-[24px] w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-[modalPopIn_0.3s_ease-out]">
+      
+      <!-- Header Modal -->
+      <div class="px-6 py-4 border-b border-[var(--border-soft)] flex justify-between items-center bg-[var(--bg-app-2)] shrink-0">
+        <div>
+          <h3 class="text-[10px] font-extrabold text-[var(--pupr-blue)] uppercase tracking-widest mb-0.5">Formulir Admin</h3>
+          <h2 id="modalTitle" class="text-[18px] font-extrabold text-[var(--text-main)]">Tambah Pegawai</h2>
+        </div>
+        <button id="btnCloseModal" class="w-8 h-8 rounded-full bg-[var(--bg-app)] flex items-center justify-center text-[var(--text-sec)] ios-tap">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Body Modal (Form) -->
+      <form id="formPegawai" class="p-6 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="isEdit" value="false">
+        <input type="hidden" id="oldId" value="">
+
+        <!-- Baris 1: ID & Nama -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="ios-label">ID Petugas *</label>
+            <input type="text" id="inpIdPetugas" required placeholder="OPI-PPA-99" class="ios-input">
+          </div>
+          <div>
+            <label class="ios-label">Nama Lengkap *</label>
+            <input type="text" id="inpNama" required placeholder="Nama sesuai SK" class="ios-input">
+          </div>
+        </div>
+
+        <!-- Baris 2: Role & D.I -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="ios-label">Role *</label>
+            <select id="inpRole" required class="ios-input appearance-none">
+              <option value="ppa">PPA</option>
+              <option value="pekarya">Pekarya</option>
+              <option value="staf_pengamat">Staf Pengamat</option>
+              <option value="pimpinan">Pimpinan</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div>
+            <label class="ios-label">Daerah Irigasi *</label>
+            <select id="inpDI" required class="ios-input appearance-none">
+              <!-- Opsi akan diisi oleh JS -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Baris 3: Jabatan & No HP -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="ios-label">Jabatan Teks</label>
+            <input type="text" id="inpJabatan" placeholder="PPA / Staf Pengamat" class="ios-input">
+          </div>
+          <div>
+            <label class="ios-label">No. HP</label>
+            <input type="tel" id="inpNoHp" placeholder="08xxxxxxxxxx" class="ios-input">
+          </div>
+        </div>
+
+        <!-- Baris 4: Wilayah & Kejuron -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="ios-label">Wilayah / KorSDA</label>
+            <input type="text" id="inpWilayah" placeholder="Contoh: KorSDA Brantas" class="ios-input">
+          </div>
+          <div>
+            <label class="ios-label">Kejuron</label>
+            <input type="text" id="inpKejuron" placeholder="Nama Kejuron" class="ios-input">
+          </div>
+        </div>
+
+        <!-- Baris 5: Pintu / Ruas -->
+        <div>
+          <label class="ios-label">Pintu / Ruas</label>
+          <input type="text" id="inpPintuRuas" placeholder="Contoh: Pintu Air B.Kr.4" class="ios-input">
+        </div>
+
+        <!-- Baris 6: Link Foto -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="ios-label">Link Foto Pegawai</label>
+            <input type="url" id="inpFotoPegawai" placeholder="https://..." class="ios-input">
+          </div>
+          <div>
+            <label class="ios-label">Link Foto Apps</label>
+            <input type="url" id="inpFotoApps" placeholder="https://..." class="ios-input">
+          </div>
+        </div>
+
+        <!-- Tombol Aksi (Sticky di Bawah) -->
+        <div class="pt-4 flex gap-3 sticky bottom-0 bg-[var(--bg-app-2)] pb-2 border-t border-[var(--border-soft)] mt-6">
+          <button type="button" id="btnCancel" class="px-5 py-3 rounded-xl bg-[var(--bg-app)] text-[var(--text-main)] font-bold text-[13px] ios-tap">Batal</button>
+          <button type="submit" id="btnSubmit" class="flex-1 py-3 rounded-xl bg-[var(--pupr-blue)] text-white font-extrabold text-[13px] shadow-md ios-tap disabled:opacity-50">
+            Simpan Data
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCRIPT HALAMAN ADMIN
+       ============================================================ -->
+  <script type="module">
+    import { requireAdmin } from './assets/js/guard.js';
+    import { getPegawaiList, createPegawai, updatePegawai, deletePegawai } from './assets/js/api.js';
+    import { toast, confirmDialog, setLoading, skeleton, emptyState, errorState } from './assets/js/ui.js';
+    import { escapeHtml, debounce } from './assets/js/format.js';
+    import { renderLayout } from './assets/js/layout.js';
+    import { COLUMNS, DAFTAR_DI } from './assets/js/config.js';
+
+    let allPegawai = [];
+    let filteredPegawai = [];
+    let currentProfile = null;
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      tableBody: $('tableBody'),
+      searchInput: $('searchInput'),
+      btnTambah: $('btnTambah'),
+      modal: $('modalPegawai'),
+      modalTitle: $('modalTitle'),
+      btnCloseModal: $('btnCloseModal'),
+      btnCancel: $('btnCancel'),
+      form: $('formPegawai'),
+      btnSubmit: $('btnSubmit'),
+      isEdit: $('isEdit'),
+      oldId: $('oldId'),
+      inpIdPetugas: $('inpIdPetugas'),
+      inpNama: $('inpNama'),
+      inpRole: $('inpRole'),
+      inpDI: $('inpDI'),
+      inpJabatan: $('inpJabatan'),
+      inpNoHp: $('inpNoHp'),
+      inpWilayah: $('inpWilayah'),
+      inpKejuron: $('inpKejuron'),
+      inpPintuRuas: $('inpPintuRuas'),
+      inpFotoPegawai: $('inpFotoPegawai'),
+      inpFotoApps: $('inpFotoApps'),
+    };
+
+    (async function init() {
+      if (window.lucide) lucide.createIcons();
+      
+      currentProfile = await requireAdmin();
+      if (!currentProfile) return;
+
+      // Isi Dropdown Daerah Irigasi
+      els.inpDI.innerHTML = DAFTAR_DI.map(di => `<option value="${di}">${di}</option>`).join('');
+
+      renderLayout('admin', 'Kelola Pegawai', currentProfile);
+      
+      bindEvents();
+      await loadPegawai();
+    })();
+
+    function bindEvents() {
+      els.btnTambah.addEventListener('click', openModalTambah);
+      els.btnCloseModal.addEventListener('click', closeModal);
+      els.btnCancel.addEventListener('click', closeModal);
+      els.form.addEventListener('submit', submitPegawai);
+      els.searchInput.addEventListener('input', debounce(filterPegawai, 250));
+      
+      // Tutup modal klik backdrop
+      els.modal.addEventListener('click', (e) => { if (e.target === els.modal) closeModal(); });
+    }
+
+    async function loadPegawai() {
+      skeleton(els.tableBody, 5);
+      const { data, error } = await getPegawaiList();
+      
+      if (error) {
+        errorState(els.tableBody, error.message || 'Gagal memuat data.', loadPegawai);
+        return;
+      }
+      allPegawai = data;
+      filteredPegawai = data;
+      renderTable();
+    }
+
+    function renderTable() {
+      if (filteredPegawai.length === 0) {
+        emptyState(els.tableBody, {
+          icon: '👥',
+          title: 'Tidak ada data',
+          desc: 'Coba kata kunci pencarian lain atau tambah pegawai baru.'
+        });
+        return;
+      }
+
+      els.tableBody.innerHTML = filteredPegawai.map(p => {
+        const role = p[COLUMNS.users.role] || 'default';
+        const roleLabel = role.replace('_', ' ').toUpperCase();
+        
+        let roleClass = 'bg-gray-100 text-gray-700';
+        if (role === 'admin') roleClass = 'bg-purple-100 text-purple-700';
+        if (role === 'pimpinan') roleClass = 'bg-blue-100 text-blue-700';
+        if (role === 'staf_pengamat') roleClass = 'bg-amber-100 text-amber-700';
+        if (role === 'ppa') roleClass = 'bg-emerald-100 text-emerald-700';
+
+        const authStatus = p[COLUMNS.users.authId]
+          ? `<span class="block text-[9px] font-bold text-emerald-600 mt-1">✓ Aktif</span>`
+          : `<span class="block text-[9px] font-bold text-red-500 mt-1">⚠ Tanpa Akses</span>`;
+
+        const idPetugas = escapeHtml(p[COLUMNS.users.id] || '');
+        const nama = escapeHtml(p[COLUMNS.users.nama] || '-');
+        const di = escapeHtml(p[COLUMNS.users.daerahIrigasi] || '-');
+
+        return `
+          <tr class="hover:bg-black/5 dark:hover:bg-white/5 transition-colors group">
+            <td class="px-5 py-4 font-mono text-[11px] font-bold text-[var(--text-sec)]">${idPetugas}</td>
+            <td class="px-5 py-4 font-bold text-[var(--text-main)]">${nama}</td>
+            <td class="px-5 py-4">
+              <span class="px-2.5 py-1 rounded-md ${roleClass} text-[10px] font-extrabold tracking-wider uppercase">${roleLabel}</span>
+              ${authStatus}
+            </td>
+            <td class="px-5 py-4 font-medium text-[var(--text-sec)] hidden md:table-cell">${di}</td>
+            <td class="px-5 py-4 text-center whitespace-nowrap">
+              <div class="flex items-center justify-center gap-2">
+                <button type="button" data-action="edit" data-id="${idPetugas}" class="p-2 text-[var(--pupr-blue)] hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition ios-tap" title="Edit">
+                  <i data-lucide="edit-2" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-action="delete" data-id="${idPetugas}" data-nama="${nama}" class="p-2 text-[var(--danger)] hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition ios-tap" title="Hapus">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      
+      if (window.lucide) lucide.createIcons();
+
+      els.tableBody.querySelectorAll('[data-action="edit"]').forEach(btn => 
+        btn.addEventListener('click', () => openModalEdit(btn.dataset.id))
+      );
+      els.tableBody.querySelectorAll('[data-action="delete"]').forEach(btn => 
+        btn.addEventListener('click', () => hapusPegawai(btn.dataset.id, btn.dataset.nama))
+      );
+    }
+
+    function filterPegawai() {
+      const keyword = els.searchInput.value.trim().toLowerCase();
+      filteredPegawai = keyword ? allPegawai.filter(p => 
+        String(p[COLUMNS.users.nama] || '').toLowerCase().includes(keyword) || 
+        String(p[COLUMNS.users.id] || '').toLowerCase().includes(keyword)
+      ) : allPegawai;
+      renderTable();
+    }
+
+    function openModalTambah() {
+      els.form.reset();
+      els.modalTitle.textContent = 'Tambah Pegawai Baru';
+      els.isEdit.value = 'false';
+      els.oldId.value = '';
+      els.inpIdPetugas.disabled = false;
+      
+      els.modal.classList.remove('hidden');
+      els.modal.classList.add('flex');
+      document.body.classList.add('modal-open'); // Kunci scroll body
+    }
+
+    function openModalEdit(idPetugas) {
+      const p = allPegawai.find(x => x[COLUMNS.users.id] === idPetugas);
+      if (!p) return;
+
+      els.modalTitle.textContent = 'Edit Data Pegawai';
+      els.isEdit.value = 'true';
+      els.oldId.value = idPetugas;
+
+      els.inpIdPetugas.value = p[COLUMNS.users.id] || '';
+      els.inpIdPetugas.disabled = true;
+      els.inpNama.value = p[COLUMNS.users.nama] || '';
+      els.inpRole.value = p[COLUMNS.users.role] || 'ppa';
+      els.inpDI.value = p[COLUMNS.users.daerahIrigasi] || DAFTAR_DI[0];
+      els.inpJabatan.value = p[COLUMNS.users.jabatan] || '';
+      els.inpNoHp.value = p[COLUMNS.users.noHp] || '';
+      els.inpWilayah.value = p[COLUMNS.users.wilayahKorsda] || '';
+      els.inpKejuron.value = p[COLUMNS.users.kejuron] || '';
+      els.inpPintuRuas.value = p[COLUMNS.users.pintuRuas] || '';
+      els.inpFotoPegawai.value = p[COLUMNS.users.fotoPegawai] || '';
+      els.inpFotoApps.value = p[COLUMNS.users.fotoApps] || '';
+
+      els.modal.classList.remove('hidden');
+      els.modal.classList.add('flex');
+      document.body.classList.add('modal-open'); // Kunci scroll body
+    }
+
+    function closeModal() {
+      els.modal.classList.add('hidden');
+      els.modal.classList.remove('flex');
+      document.body.classList.remove('modal-open'); // Buka kunci scroll
+    }
+
+    async function submitPegawai(e) {
+      e.preventDefault();
+      setLoading(els.btnSubmit, true, 'Menyimpan...');
+
+      const isEditMode = els.isEdit.value === 'true';
+      const oldId = els.oldId.value;
+      const payload = {
+        [COLUMNS.users.id]: els.inpIdPetugas.value.trim(),
+        [COLUMNS.users.nama]: els.inpNama.value.trim(),
+        [COLUMNS.users.role]: els.inpRole.value,
+        [COLUMNS.users.daerahIrigasi]: els.inpDI.value,
+        [COLUMNS.users.jabatan]: els.inpJabatan.value.trim(),
+        [COLUMNS.users.noHp]: els.inpNoHp.value.trim() || null,
+        [COLUMNS.users.wilayahKorsda]: els.inpWilayah.value.trim() || null,
+        [COLUMNS.users.kejuron]: els.inpKejuron.value.trim() || null,
+        [COLUMNS.users.pintuRuas]: els.inpPintuRuas.value.trim() || null,
+        [COLUMNS.users.fotoPegawai]: els.inpFotoPegawai.value.trim() || null,
+        [COLUMNS.users.fotoApps]: els.inpFotoApps.value.trim() || null,
+        [COLUMNS.users.aktif]: true,
+      };
+
+      try {
+        const result = isEditMode ? await updatePegawai(oldId, payload) : await createPegawai(payload);
+        if (result.error) throw result.error;
+        
+        toast(isEditMode ? '✅ Data diperbarui!' : '✅ Pegawai ditambahkan!', 'success');
+        closeModal();
+        await loadPegawai();
+      } catch (err) {
+        toast('❌ Gagal: ' + (err.message || 'Error'), 'error');
+      } finally {
+        setLoading(els.btnSubmit, false);
+      }
+    }
+
+    async function hapusPegawai(idPetugas, nama) {
+      const ok = await confirmDialog({
+        title: 'Hapus Pegawai?',
+        message: `Yakin hapus <b>${escapeHtml(nama)}</b> (${escapeHtml(idPetugas)})?`,
+        okText: 'Ya, Hapus', danger: true
+      });
+      if (!ok) return;
+
+      const { error } = await deletePegawai(idPetugas);
+      if (error) return toast('❌ Gagal hapus: ' + error.message, 'error');
+      
+      toast('✅ Pegawai dihapus.', 'success');
+      await loadPegawai();
+    }
+  </script>
+</body>
+</html>

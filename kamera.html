@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Kamera Inspeksi - BBWS Brantas</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  
+  <style>
+    html, body { background-color: #000; color: #fff; overflow: hidden; height: 100dvh; width: 100vw; margin: 0; padding: 0; }
+    #cameraStream { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+    
+    /* Efek Kaca untuk Bottom Sheet */
+    .ios-glass { background: rgba(28, 28, 30, 0.85); backdrop-filter: blur(24px) saturate(200%); -webkit-backdrop-filter: blur(24px) saturate(200%); border-top: 1px solid rgba(255,255,255,0.1); }
+    
+    /* Rotasi Ikon */
+    .orient-icon { transition: transform 0.3s ease; }
+    body[data-orient="landscape-ccw"] .orient-icon { transform: rotate(90deg); }
+    body[data-orient="landscape-cw"] .orient-icon { transform: rotate(-90deg); }
+    body[data-orient="upside-down"] .orient-icon { transform: rotate(180deg); }
+  </style>
+</head>
+<body class="font-sans antialiased" data-orient="portrait">
+
+  <!-- Area Kamera -->
+  <div class="absolute inset-0 bg-slate-950 z-0">
+    <video id="cameraStream" autoplay playsinline muted></video>
+    
+    <!-- Watermark Overlay (Hanya Pratinjau) -->
+    <div class="absolute left-4 bottom-32 z-20 pointer-events-none text-white drop-shadow-md">
+      <div class="flex items-center gap-2 mb-1">
+        <span id="wmMode" class="bg-amber-400 text-black font-black px-2 py-0.5 rounded text-sm">0%</span>
+        <span id="wmTime" class="bg-white text-black font-bold px-2 py-0.5 rounded text-sm">--:--</span>
+      </div>
+      <p id="wmId" class="font-extrabold text-lg">MEMUAT...</p>
+      <p id="wmAddress" class="text-xs text-amber-300 font-mono">Mendeteksi GPS...</p>
+    </div>
+  </div>
+
+  <!-- Kontrol Utama -->
+  <div class="relative z-30 h-full flex flex-col justify-between pointer-events-none">
+    
+    <!-- Header -->
+    <header class="pointer-events-auto flex justify-between items-center p-4 bg-gradient-to-b from-black/80 to-transparent">
+      <button onclick="window.location.href='home.html'" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20">
+        <i data-lucide="arrow-left" class="w-5 h-5 orient-icon"></i>
+      </button>
+      
+      <span class="font-bold text-sm tracking-wide">Kamera Inspeksi</span>
+      
+      <button onclick="openSettings()" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20">
+        <i data-lucide="settings" class="w-5 h-5 orient-icon"></i>
+      </button>
+    </header>
+
+    <!-- Footer / Shutter -->
+    <footer class="pointer-events-auto p-6 bg-gradient-to-t from-black via-black/80 to-transparent">
+      <div class="flex justify-center gap-3 mb-6">
+        <button onclick="setMode('0')" id="btnMode0" class="px-4 py-2 rounded-full font-bold text-sm bg-amber-400 text-black shadow-lg">0% Awal</button>
+        <button onclick="setMode('50')" id="btnMode50" class="px-4 py-2 rounded-full font-bold text-sm bg-white/20 text-white backdrop-blur-md">50% Proses</button>
+        <button onclick="setMode('100')" id="btnMode100" class="px-4 py-2 rounded-full font-bold text-sm bg-white/20 text-white backdrop-blur-md">100% Selesai</button>
+      </div>
+
+      <div class="flex justify-between items-center px-6">
+        <button onclick="window.location.href='laporan.html'" class="flex flex-col items-center gap-1">
+          <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md border border-white/10"><i data-lucide="file-text" class="w-6 h-6"></i></div>
+          <span class="text-[10px] font-bold">Laporan</span>
+        </button>
+        
+        <button onclick="takePhoto()" class="w-20 h-20 rounded-full border-4 border-white p-1.5 active:scale-90 transition-transform">
+          <div class="w-full h-full bg-white rounded-full"></div>
+        </button>
+        
+        <button onclick="showPreview()" class="flex flex-col items-center gap-1">
+          <div id="galleryThumb" class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center overflow-hidden backdrop-blur-md border border-white/10">
+            <i data-lucide="image" class="w-6 h-6"></i>
+          </div>
+          <span class="text-[10px] font-bold">Sesi</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ============================================================
+       BOTTOM SHEET: PENGATURAN WATERMARK
+       ============================================================ -->
+  <div id="settingsSheet" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex-col justify-end">
+    <div class="ios-glass w-full max-w-lg mx-auto rounded-t-[28px] p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+      
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">Pengaturan Watermark</h3>
+          <p class="text-xs text-slate-400">Kustomisasi tampilan foto inspeksi.</p>
+        </div>
+        <button onclick="closeSettings()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Pengaturan Logo -->
+      <div class="space-y-4 mb-6">
+        <label class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+          <span class="text-sm font-bold text-white">Tampilkan Logo</span>
+          <input type="checkbox" id="toggleLogo" checked onchange="updateWatermarkSettings()" class="w-5 h-5 accent-amber-400">
+        </label>
+        
+        <div class="grid grid-cols-4 gap-2">
+          <button onclick="setLogoPos('top-left')" id="pos-top-left" class="py-2 rounded-lg bg-white/10 text-xs font-bold border border-white/20">Kiri Atas</button>
+          <button onclick="setLogoPos('top-right')" id="pos-top-right" class="py-2 rounded-lg bg-amber-400 text-black text-xs font-bold border border-amber-500">Kanan Atas</button>
+          <button onclick="setLogoPos('bottom-left')" id="pos-bottom-left" class="py-2 rounded-lg bg-white/10 text-xs font-bold border border-white/20">Kiri Bawah</button>
+          <button onclick="setLogoPos('bottom-right')" id="pos-bottom-right" class="py-2 rounded-lg bg-white/10 text-xs font-bold border border-white/20">Kanan Bawah</button>
+        </div>
+      </div>
+
+      <!-- Pilih Template -->
+      <div class="space-y-3 mb-6">
+        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Pilih Template</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setTheme(1)" id="theme-1" class="p-3 rounded-xl border-2 border-amber-400 bg-amber-400/10 text-left">
+            <p class="text-sm font-bold text-white">Timemark PUPR</p>
+            <p class="text-[10px] text-slate-400">Bersih & Jelas</p>
+          </button>
+          <button onclick="setTheme(2)" id="theme-2" class="p-3 rounded-xl border border-white/10 bg-white/5 text-left">
+            <p class="text-sm font-bold text-white">Kartu Inspeksi</p>
+            <p class="text-[10px] text-slate-400">Header Biru</p>
+          </button>
+          <button onclick="setTheme(3)" id="theme-3" class="p-3 rounded-xl border border-white/10 bg-white/5 text-left">
+            <p class="text-sm font-bold text-white">Dark Glass</p>
+            <p class="text-[10px] text-slate-400">Elegan & Transparan</p>
+          </button>
+          <button onclick="setTheme(4)" id="theme-4" class="p-3 rounded-xl border border-white/10 bg-white/5 text-left">
+            <p class="text-sm font-bold text-white">Minimalis</p>
+            <p class="text-[10px] text-slate-400">Hanya Teks</p>
+          </button>
+        </div>
+      </div>
+
+      <button onclick="closeSettings()" class="w-full py-3 rounded-xl bg-amber-400 text-black font-extrabold">Terapkan & Tutup</button>
+    </div>
+  </div>
+
+  <canvas id="photoCanvas" class="hidden"></canvas>
+
+  <!-- Script -->
+  <script type="module">
+    import { checkSession } from './assets/js/supabase.js';
+    import { savePhotoLocally, getLocalPhotos, addToUploadQueue, processUploadQueue } from './assets/js/camera-store.js';
+    import { renderWatermark, watermarkState, initLogo } from './assets/js/camera-watermark.js';
+    import { toast } from './assets/js/ui.js';
+
+    let currentMode = '0';
+    let userProfile = null;
+    let currentLat = -8.44;
+    let currentLng = 114.19;
+
+    (async function init() {
+      if (window.lucide) lucide.createIcons();
+      initLogo(); // Inisialisasi logo di watermark
+      
+      const session = await checkSession();
+      if (session && session.profile) {
+        userProfile = session.profile;
+        document.getElementById('wmId').innerText = userProfile.id_petugas;
+      }
+
+      initCamera();
+      updateLocation();
+      loadGalleryStatus();
+      processUploadQueue(); // Jalankan antrian upload di background
+    })();
+
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } 
+        });
+        document.getElementById('cameraStream').srcObject = stream;
+      } catch (err) {
+        toast('Gagal akses kamera: ' + err.message, 'error');
+      }
+    }
+
+    function updateLocation() {
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        currentLat = pos.coords.latitude;
+        currentLng = pos.coords.longitude;
+        const addr = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${currentLat}&lon=${currentLng}`)
+          .then(r => r.json()).then(d => d.display_name).catch(() => 'Lokasi Terkunci');
+        document.getElementById('wmAddress').innerText = addr;
+      });
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('wmMode').innerText = mode + '%';
+      ['0', '50', '100'].forEach(m => {
+        document.getElementById('btnMode' + m).className = (m === mode) 
+          ? 'px-4 py-2 rounded-full font-bold text-sm bg-amber-400 text-black shadow-lg' 
+          : 'px-4 py-2 rounded-full font-bold text-sm bg-white/20 text-white backdrop-blur-md';
+      });
+    }
+
+    async function takePhoto() {
+      const video = document.getElementById('cameraStream');
+      if (!video.videoWidth) return toast('Kamera belum siap', 'error');
+
+      const canvas = document.getElementById('photoCanvas');
+      
+      const meta = {
+        mode: currentMode,
+        time_label: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        date_label: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        address: document.getElementById('wmAddress').innerText,
+        coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`,
+        petugas_id: userProfile?.id_petugas || 'UNKNOWN',
+        petugas_nama: userProfile?.nama || 'Petugas',
+        daerah_irigasi: userProfile?.daerah_irigasi || '-'
+      };
+
+      // Render Watermark via modul terpisah
+      const base64 = renderWatermark(canvas, video, video.videoWidth, video.videoHeight, userProfile, meta);
+
+      // Simpan ke IndexedDB & Antrian
+      await savePhotoLocally(currentMode, base64, meta);
+      await addToUploadQueue(currentMode, base64, meta);
+      
+      toast(`Foto ${currentMode}% tersimpan!`, 'success');
+      
+      // Auto-pindah mode
+      if (currentMode === '0') setMode('50');
+      else if (currentMode === '50') setMode('100');
+      
+      loadGalleryStatus();
+    }
+
+    async function loadGalleryStatus() {
+      const photos = await getLocalPhotos();
+      const thumbBox = document.getElementById('galleryThumb');
+      const keys = Object.keys(photos);
+      if (keys.length > 0) {
+        thumbBox.innerHTML = `<img src="${photos[keys[keys.length-1]].imageData}" class="w-full h-full object-cover">`;
+      }
+    }
+
+    // ==========================================
+    // LOGIKA PENGATURAN WATERMARK
+    // ==========================================
+    function openSettings() {
+      const sheet = document.getElementById('settingsSheet');
+      sheet.classList.remove('hidden');
+      sheet.classList.add('flex');
+    }
+
+    function closeSettings() {
+      const sheet = document.getElementById('settingsSheet');
+      sheet.classList.add('hidden');
+      sheet.classList.remove('flex');
+    }
+
+    function updateWatermarkSettings() {
+      watermarkState.logo.visible = document.getElementById('toggleLogo').checked;
+    }
+
+    function setLogoPos(pos) {
+      watermarkState.logo.position = pos;
+      ['top-left', 'top-right', 'bottom-left', 'bottom-right'].forEach(p => {
+        const btn = document.getElementById('pos-' + p);
+        btn.className = (p === pos) 
+          ? 'py-2 rounded-lg bg-amber-400 text-black text-xs font-bold border border-amber-500'
+          : 'py-2 rounded-lg bg-white/10 text-xs font-bold border border-white/20';
+      });
+    }
+
+    function setTheme(themeId) {
+      watermarkState.theme = themeId;
+      [1, 2, 3, 4].forEach(t => {
+        const btn = document.getElementById('theme-' + t);
+        btn.className = (t === themeId)
+          ? 'p-3 rounded-xl border-2 border-amber-400 bg-amber-400/10 text-left'
+          : 'p-3 rounded-xl border border-white/10 bg-white/5 text-left';
+      });
+    }
+
+    // Deteksi Orientasi Layar (Untuk Watermark)
+    window.addEventListener('resize', () => {
+      const isLandscape = window.innerWidth > window.innerHeight;
+      watermarkState.orientation = isLandscape ? 'landscape-ccw' : 'portrait';
+      document.body.setAttribute('data-orient', watermarkState.orientation);
+    });
+  </script>
+</body>
+</html>

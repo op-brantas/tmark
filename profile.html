@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
+  <title>Profil Saya - BBWS Brantas</title>
+
+  <!-- Default Awal: Light Mode (kecuali user pernah memilih Dark Mode) -->
+  <script>
+    (function() {
+      const saved = localStorage.getItem('bbws_theme');
+      const theme = saved === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
+    })();
+  </script>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['selector', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: { 
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'] 
+          },
+          colors: {
+            pupr: { navy: '#0F172A', deep: '#1E3A8A', blue: '#1D4ED8', gold: '#F59E0B' },
+            ios: { bg: '#F2F2F7', label: '#1C1C1E', secondary: '#8E8E93', blue: '#007AFF' }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="assets/css/design-system.css">
+  <style>
+    .form-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 48px; cursor: text; }
+    .form-row + .form-row::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 0.5px; background: var(--separator); }
+    .form-row-label { width: 84px; flex-shrink: 0; font-size: 16px; letter-spacing: -0.02em; color: var(--text-main); }
+    .form-row-input { flex: 1; min-width: 0; height: 48px; background: transparent; border: 0; outline: 0; text-align: right; font-size: 16px; color: var(--text-sec); letter-spacing: -0.02em; }
+    .form-row-input:not(:disabled) { color: var(--text-main); }
+    .form-row-input:focus { color: var(--pupr-blue); }
+    .form-row-input::placeholder { color: var(--text-sec); opacity: .6; }
+    .form-row:has(.form-row-input:focus) { background: var(--row-pressed); }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="font-sans antialiased">
+
+  <!-- Wadah Sidebar Desktop -->
+  <div id="app-sidebar"></div>
+
+  <div class="main-content lg:pl-[260px] transition-all duration-300">
+    
+    <!-- Wadah Mobile Header -->
+    <div id="app-header"></div>
+
+    <!-- Konten Utama Profil -->
+    <main class="max-w-xl mx-auto px-4 sm:px-6 pt-2 pb-8 sm:py-6 space-y-5">
+      
+      <!-- Desktop Title & Theme Toggle -->
+      <div class="hidden lg:flex items-end justify-between mb-2">
+        <div>
+          <p class="text-sm font-semibold text-[#8E8E93]">Pengaturan Akun</p>
+          <h1 class="text-3xl font-extrabold text-[var(--text-main)] tracking-tight mt-0.5">Profil Saya</h1>
+        </div>
+        <button id="btnThemeDesktop" class="px-4 py-2.5 bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 rounded-2xl text-sm font-semibold text-[var(--text-main)] flex items-center gap-2 shadow-xs hover:opacity-90 transition ios-tap">
+          <i id="iconThemeDesktop" data-lucide="sun" class="w-4 h-4 text-[#FF9F0A]"></i>
+          <span id="labelThemeDesktop">Mode Terang</span>
+        </button>
+      </div>
+
+      <!-- Kartu Foto Profil -->
+      <div class="ios-card p-6 flex flex-col items-center text-center">
+        <div class="relative w-28 h-28 rounded-full overflow-hidden ring-4 ring-white dark:ring-[#2C2C2E] shadow-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center cursor-pointer group ios-tap" id="avatarContainer">
+          <img id="profileImg" src="assets/img/pegawai.png" class="w-full h-full object-cover">
+          <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+            <i data-lucide="camera" class="w-6 h-6 text-white"></i>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" class="hidden">
+        </div>
+        <h2 id="userNameTitle" class="mt-3.5 text-[22px] font-bold text-[var(--text-main)] tracking-tight">Memuat...</h2>
+        <p id="userIdTitle" class="text-[14px] text-[#8E8E93]">-</p>
+        <button id="btnUploadFoto" class="mt-3 text-[13px] font-bold text-[var(--pupr-blue)] bg-[var(--pupr-blue-soft)] px-4 py-1.5 rounded-full ios-tap">
+          Ubah Foto Profil
+        </button>
+      </div>
+
+      <!-- Form Data Diri (iOS Settings: inset grouped list) -->
+      <div>
+        <p class="px-4 mb-1.5 text-[13px] text-[#8E8E93] uppercase tracking-wide">Data Diri</p>
+        <div class="ios-list">
+          <label class="form-row" for="inpNama">
+            <span class="form-row-label">Nama</span>
+            <input type="text" id="inpNama" class="form-row-input" disabled>
+          </label>
+          <label class="form-row" for="inpJabatan">
+            <span class="form-row-label">Jabatan</span>
+            <input type="text" id="inpJabatan" class="form-row-input" disabled>
+          </label>
+          <label class="form-row" for="inpWilayah">
+            <span class="form-row-label">KorSDA</span>
+            <input type="text" id="inpWilayah" class="form-row-input" placeholder="KorSDA Brantas">
+          </label>
+          <label class="form-row" for="inpKejuron">
+            <span class="form-row-label">Kejuron</span>
+            <input type="text" id="inpKejuron" class="form-row-input" placeholder="Kejuron 1">
+          </label>
+          <label class="form-row" for="inpNoHp">
+            <span class="form-row-label">No. HP</span>
+            <input type="tel" id="inpNoHp" class="form-row-input" placeholder="08xxxxxxxxxx">
+          </label>
+        </div>
+        <p class="px-4 mt-1.5 text-[13px] text-[#8E8E93]">Nama dan jabatan hanya dapat diubah oleh administrator.</p>
+      </div>
+
+      <!-- Tombol Simpan -->
+      <div class="pt-1 pb-4">
+        <button id="btnSimpan" class="w-full py-4 rounded-full bg-gradient-to-b from-[#0A84FF] to-[#0066CC] hover:brightness-105 text-white font-bold text-[15px] shadow-lg shadow-blue-500/25 ios-tap">
+          Simpan Perubahan
+        </button>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Wadah Bottom Nav Mobile -->
+  <div id="app-bottom-nav"></div>
+
+  <!-- Script Halaman -->
+  <script type="module">
+    import { checkSession, getDriveImageUrl, initSupabase } from './assets/js/supabase.js';
+    import { toast } from './assets/js/ui.js';
+    import { renderLayout, updateLayoutProfile } from './assets/js/layout.js';
+    import { getCachedProfile } from './assets/js/guard.js';
+    import { GAS } from './assets/js/config.js';
+
+    const $ = (id) => document.getElementById(id);
+    let currentProfile = null;
+    const client = initSupabase();
+
+    (async function init() {
+      // Tampilkan layout dari cache dulu, lalu verifikasi sesi
+      renderLayout('profile', 'Profil Saya', getCachedProfile(), {
+        alwaysShowCenterTitle: true
+      });
+
+      const session = await checkSession();
+      if (!session || !session.profile) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      currentProfile = session.profile;
+      updateLayoutProfile(currentProfile);
+
+      renderProfile(currentProfile);
+      bindEvents();
+    })();
+
+    function renderProfile(p) {
+      $('userNameTitle').textContent = p.nama || 'Petugas';
+      $('userIdTitle').textContent = p.id_petugas || '-';
+      
+      $('inpNama').value = p.nama || '';
+      $('inpJabatan').value = p.jabatan || p.role || '';
+      $('inpWilayah').value = p.wilayah_korsda || '';
+      $('inpKejuron').value = p.kejuron || '';
+      $('inpNoHp').value = p.no_hp || '';
+
+      const fotoId = p.foto_apps || p.foto_pegawai;
+      $('profileImg').src = getDriveImageUrl(fotoId, 'assets/img/pegawai.png');
+    }
+
+    function bindEvents() {
+      $('avatarContainer').addEventListener('click', () => $('fileInput').click());
+      $('btnUploadFoto').addEventListener('click', () => $('fileInput').click());
+
+      $('fileInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          $('profileImg').src = ev.target.result;
+          const headerAvatar = $('headerProfileAvatar');
+          if (headerAvatar) headerAvatar.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+
+        toast('Mengunggah foto ke Drive...', 'info');
+        try {
+          const driveId = await uploadToGAS(file, currentProfile.id_petugas);
+          
+          const { error } = await client.from('users').update({ foto_apps: driveId }).eq('id_petugas', currentProfile.id_petugas);
+          if (error) throw error;
+
+          toast('Foto profil berhasil diperbarui!', 'success');
+        } catch (err) {
+          console.error(err);
+          toast('Gagal upload foto: ' + err.message, 'error');
+        }
+      });
+
+      $('btnSimpan').addEventListener('click', async () => {
+        const btn = $('btnSimpan');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+
+        const payload = {
+          wilayah_korsda: $('inpWilayah').value.trim() || null,
+          kejuron: $('inpKejuron').value.trim() || null,
+          no_hp: $('inpNoHp').value.trim() || null,
+        };
+
+        const { error } = await client.from('users').update(payload).eq('id_petugas', currentProfile.id_petugas);
+        
+        btn.disabled = false;
+        btn.textContent = 'Simpan Perubahan';
+
+        if (error) {
+          toast('Gagal menyimpan: ' + error.message, 'error');
+        } else {
+          toast('Profil berhasil diperbarui!', 'success');
+          currentProfile = { ...currentProfile, ...payload };
+        }
+      });
+    }
+
+    async function uploadToGAS(file, idPetugas) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const base64Data = reader.result.split(',')[1];
+          const filename = `PROFIL_${idPetugas}_${Date.now()}.jpg`;
+          
+          try {
+            const res = await fetch(GAS.uploadUrl, {
+              method: 'POST',
+              body: JSON.stringify({ imageBase64: base64Data, filename: filename, folderId: '' }),
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+            });
+
+            const json = await res.json();
+            if (json.status === 'success' || json.fileId) {
+              resolve(json.fileId);
+            } else {
+              reject(new Error(json.message || 'Gagal upload dari GAS'));
+            }
+          } catch (err) {
+            reject(err);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  </script>
+</body>
+</html>
