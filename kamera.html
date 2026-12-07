@@ -3,196 +3,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <title>Kamera Inspeksi - BBWS Brantas</title>
-
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-
   <style>
-    html, body {
-      background: #000; color: #fff;
-      overflow: hidden;
-      height: 100dvh; width: 100vw;
-      margin: 0; padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    /* Video fullscreen, rotasi HANYA video (bukan UI) */
-    #cameraStream {
-      position: absolute; inset: 0;
-      width: 100%; height: 100%;
-      object-fit: cover; z-index: 0;
-      transition: transform 0.25s ease;
-      transform-origin: center center;
-    }
-
-    /* Rotasi video stream saat device landscape */
+    html, body { background: #000; color: #fff; overflow: hidden; height: 100dvh; width: 100vw; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    
+    /* Container Kamera */
+    #cameraContainer { position: absolute; inset: 0; z-index: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    #cameraStream { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; transform-origin: center center; }
+    
+    /* Rotasi Video */
     body[data-orient="landscape-ccw"] #cameraStream { transform: rotate(90deg) scale(1.78); }
     body[data-orient="landscape-cw"]  #cameraStream { transform: rotate(-90deg) scale(1.78); }
     body[data-orient="upside-down"]   #cameraStream { transform: rotate(180deg); }
 
-    /* UI layer selalu tegak menghadap user */
-    .ui-layer {
-      position: absolute; inset: 0; z-index: 10;
-      pointer-events: none;
-    }
+    /* UI Layer diputar agar tegak lurus dengan mata user */
+    .ui-layer { position: absolute; inset: 0; z-index: 10; pointer-events: none; transition: transform 0.3s; }
+    body[data-orient="landscape-ccw"] .ui-layer { transform: rotate(90deg); width: 100vh; height: 100vw; top: calc(50% - 50vh); left: calc(50% - 50vw); }
+    body[data-orient="landscape-cw"] .ui-layer  { transform: rotate(-90deg); width: 100vh; height: 100vw; top: calc(50% - 50vh); left: calc(50% - 50vw); }
+    body[data-orient="upside-down"] .ui-layer   { transform: rotate(180deg); }
 
-    /* Live preview watermark */
-    .live-wm {
-      position: absolute; bottom: 150px; left: 16px;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
-      max-width: 72vw;
-      pointer-events: none;
-      font-family: 'Inter', sans-serif;
-      transition: all 0.2s ease;
-    }
-    .live-wm.theme-2 {
-      background: #1E3A8A; padding: 12px 14px; border-radius: 12px;
-    }
-    .live-wm.theme-3 {
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(8px);
-      padding: 12px 14px; border-radius: 12px;
-      border-left: 4px solid #F59E0B;
-    }
-    .live-wm.theme-4 {
-      background: transparent; padding: 0;
-    }
-    .live-wm .wm-id-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
-    .live-wm .wm-badge {
-      background: #F59E0B; color: #000;
-      font-weight: 900; padding: 2px 8px;
-      border-radius: 4px; font-size: 12px;
-      white-space: nowrap;
-    }
-    .live-wm .wm-time {
-      background: #fff; color: #000;
-      font-weight: 700; padding: 2px 8px;
-      border-radius: 4px; font-size: 12px;
-    }
-    .live-wm .wm-mode {
-      background: #1D4ED8; color: #fff;
-      font-weight: 800; padding: 2px 8px;
-      border-radius: 4px; font-size: 11px;
-    }
+    /* Watermark Live */
+    .live-wm { position: absolute; bottom: 120px; left: 16px; text-shadow: 0 1px 3px rgba(0,0,0,0.9); max-width: 80vw; pointer-events: none; font-family: 'Inter', sans-serif; transition: all 0.2s ease; }
+    .live-wm.theme-2, .live-wm.theme-3 { background: rgba(15, 23, 42, 0.85); padding: 12px 14px; border-radius: 12px; border-left: 4px solid #F59E0B; }
+    .live-wm .wm-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .live-wm .wm-badge { background: #F59E0B; color: #000; font-weight: 900; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .live-wm .wm-time { background: #fff; color: #000; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .live-wm .wm-mode { background: #1D4ED8; color: #fff; font-weight: 800; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
     .live-wm .wm-date { font-size: 11px; font-weight: 700; margin-bottom: 3px; }
     .live-wm .wm-addr { font-size: 10px; color: #F8FAFC; line-height: 1.3; margin-bottom: 3px; }
     .live-wm .wm-coords { font-size: 10px; color: #FDE047; font-family: monospace; }
+    .live-wm .wm-note { font-size: 10px; color: #BAE6FD; font-weight: 600; margin-top: 2px; }
 
-    /* Logo live */
-    .live-logo {
-      position: absolute;
-      width: 56px; height: 56px;
-      object-fit: contain;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
-      transition: all 0.3s ease;
-      pointer-events: none;
-    }
-    .live-logo.pos-top-left    { top: 76px; left: 16px; }
-    .live-logo.pos-top-right   { top: 76px; right: 16px; }
-    .live-logo.pos-bottom-left { bottom: 150px; left: 16px; }
-    .live-logo.pos-bottom-right{ bottom: 150px; right: 16px; }
+    /* Logo */
+    .live-logo { position: absolute; width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); pointer-events: none; }
+    .pos-top-left { top: 76px; left: 16px; } .pos-top-right { top: 76px; right: 16px; }
+    .pos-bottom-left { bottom: 130px; left: 16px; } .pos-bottom-right { bottom: 130px; right: 16px; }
 
-    .ios-glass {
-      background: rgba(28, 28, 30, 0.96);
-      backdrop-filter: blur(24px);
-      border-top: 1px solid rgba(255,255,255,0.1);
-    }
-
-    /* Modal preview */
-    #previewModal { display: none; }
-    #previewModal.show { display: flex; }
-
-    /* Bottom sheet */
-    #settingsSheet { display: none; }
-    #settingsSheet.show { display: flex; }
-
-    /* Slider styling */
-    input[type=range] {
-      -webkit-appearance: none;
-      background: rgba(255,255,255,0.15);
-      height: 6px; border-radius: 3px;
-      outline: none;
-    }
-    input[type=range]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 20px; height: 20px;
-      background: #F59E0B;
-      border-radius: 50%; cursor: pointer;
-      border: 2px solid #fff;
-    }
-    input[type=range]::-moz-range-thumb {
-      width: 20px; height: 20px;
-      background: #F59E0B;
-      border-radius: 50%; cursor: pointer;
-      border: 2px solid #fff;
-    }
-
-    /* Template thumb grid */
-    .tpl-thumb {
-      border: 2px solid rgba(255,255,255,0.15);
-      background: rgba(255,255,255,0.04);
-      border-radius: 12px;
-      padding: 6px; cursor: pointer;
-      transition: all 0.15s;
-      text-align: left;
-    }
-    .tpl-thumb.active {
-      border-color: #F59E0B;
-      background: rgba(245,158,11,0.12);
-      box-shadow: 0 0 0 2px rgba(245,158,11,0.3);
-    }
-    .tpl-thumb canvas {
-      width: 100%; display: block;
-      border-radius: 8px; margin-bottom: 4px;
-    }
-    .tpl-thumb p { font-size: 11px; font-weight: 700; color: #fff; }
+    /* Modal & Sheet */
+    #previewModal, #settingsSheet { display: none; }
+    #previewModal.show, #settingsSheet.show { display: flex; }
+    .ios-glass { background: rgba(28, 28, 30, 0.97); backdrop-filter: blur(24px); border-top: 1px solid rgba(255,255,255,0.1); }
+    
+    /* UI Form Toggle */
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .toggle-row label { font-size: 14px; color: #fff; }
+    .tpl-thumb { border: 2px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 6px; cursor: pointer; transition: all 0.15s; background: rgba(255,255,255,0.05); }
+    .tpl-thumb.active { border-color: #F59E0B; background: rgba(245,158,11,0.15); }
+    .tpl-thumb canvas { width: 100%; border-radius: 6px; }
+    .tpl-thumb p { font-size: 11px; font-weight: 700; color: #fff; text-align: center; margin-top: 4px; }
   </style>
 </head>
 <body class="font-sans antialiased" data-orient="portrait">
 
-  <!-- CAMERA LAYER -->
-  <div class="absolute inset-0 bg-black z-0">
+  <div id="cameraContainer">
     <video id="cameraStream" autoplay playsinline muted></video>
+  </div>
 
-    <!-- LIVE PREVIEW WATERMARK (mengikuti orientasi device, UI tegak) -->
-    <div class="ui-layer">
-      <img id="liveLogo" src="assets/img/logo-bbws.svg" class="live-logo pos-top-right"
-           onerror="this.style.display='none'">
-
-      <div id="liveWmBox" class="live-wm theme-1">
-        <div class="wm-id-row">
-          <span id="wmId" class="wm-badge">MEMUAT...</span>
-          <span id="wmTime" class="wm-time">--:--</span>
-          <span id="wmMode" class="wm-mode">0%</span>
-        </div>
-        <p id="wmDate" class="wm-date">--/--/----</p>
-        <p id="wmAddress" class="wm-addr">GPS...</p>
-        <p id="wmCoords" class="wm-coords">-8.44, 114.19</p>
+  <!-- UI Layer (Watermark Live) -->
+  <div class="ui-layer">
+    <img id="liveLogo" src="assets/img/logo-bbws.svg" class="live-logo pos-top-right" onerror="this.style.display='none'">
+    
+    <div id="liveWmBox" class="live-wm theme-1">
+      <div id="wmBadgeRow" class="wm-row">
+        <span id="wmId" class="wm-badge">MEMUAT...</span>
+        <span id="wmTime" class="wm-time">--:--</span>
+        <span id="wmMode" class="wm-mode">0%</span>
       </div>
+      <p id="wmDate" class="wm-date">--/--/----</p>
+      <p id="wmAddress" class="wm-addr">GPS...</p>
+      <p id="wmCoords" class="wm-coords">-8.44, 114.19</p>
+      <p id="wmNote" class="wm-note hidden">Catatan...</p>
     </div>
   </div>
 
-  <!-- KONTROL UTAMA -->
+  <!-- Kontrol Utama -->
   <div class="relative z-30 h-full flex flex-col justify-between pointer-events-none">
     <header class="pointer-events-auto flex justify-between items-center p-4 bg-gradient-to-b from-black/80 to-transparent">
-      <button onclick="window.location.href='home.html'"
-              class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20 text-white">
+      <button onclick="window.location.href='home.html'" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20 text-white">
         <i data-lucide="arrow-left" class="w-5 h-5"></i>
       </button>
       <span class="font-bold text-sm">Kamera Inspeksi</span>
-      <button id="btnOpenSettings"
-              class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20 text-white">
-        <i data-lucide="settings" class="w-5 h-5"></i>
-      </button>
+      <div class="flex gap-2">
+        <!-- Tombol Flash -->
+        <button id="btnFlash" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20 text-white">
+          <i data-lucide="zap-off" class="w-5 h-5"></i>
+        </button>
+        <button id="btnOpenSettings" class="w-10 h-10 bg-black/50 rounded-full flex items-center justify-center border border-white/20 text-white">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
     </header>
 
     <footer class="pointer-events-auto p-6 bg-gradient-to-t from-black via-black/80 to-transparent">
       <div class="flex justify-center gap-3 mb-6">
-        <button onclick="window.setMode('0')"   id="btnMode0"   class="px-4 py-2 rounded-full font-bold text-sm bg-amber-400 text-black">0% Awal</button>
-        <button onclick="window.setMode('50')"  id="btnMode50"  class="px-4 py-2 rounded-full font-bold text-sm bg-white/20 text-white">50% Proses</button>
+        <button onclick="window.setMode('0')" id="btnMode0" class="px-4 py-2 rounded-full font-bold text-sm bg-amber-400 text-black">0% Awal</button>
+        <button onclick="window.setMode('50')" id="btnMode50" class="px-4 py-2 rounded-full font-bold text-sm bg-white/20 text-white">50% Proses</button>
         <button onclick="window.setMode('100')" id="btnMode100" class="px-4 py-2 rounded-full font-bold text-sm bg-white/20 text-white">100% Selesai</button>
       </div>
       <div class="flex justify-between items-center px-6">
@@ -205,181 +113,117 @@
     </footer>
   </div>
 
-  <!-- MODAL PREVIEW HASIL FOTO -->
+  <!-- PREVIEW MODAL -->
   <div id="previewModal" class="fixed inset-0 z-[60] bg-black/95 flex-col justify-between p-4">
     <div class="flex justify-between items-center pb-2">
       <span id="previewBadge" class="bg-amber-400 text-black font-black px-3 py-1 rounded-lg">0%</span>
-      <button onclick="window.closePreview()"
-              class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center text-white">
-        <i data-lucide="x" class="w-6 h-6"></i>
-      </button>
+      <button onclick="window.closePreview()" class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center text-white"><i data-lucide="x" class="w-6 h-6"></i></button>
     </div>
     <div class="flex-1 flex items-center justify-center overflow-hidden my-2">
-      <img id="previewImage" src="" alt="Preview" class="max-h-full max-w-full object-contain rounded-xl">
+      <img id="previewImage" src="" class="max-h-full max-w-full object-contain rounded-xl">
     </div>
     <div class="flex gap-3 max-w-sm w-full mx-auto pb-6">
-      <button onclick="window.closePreview()"
-              class="flex-1 py-3 rounded-xl bg-white/20 text-white font-bold text-sm">Ulangi</button>
-      <button onclick="window.confirmPhoto()"
-              class="flex-1 py-3 rounded-xl bg-blue-500 text-white font-bold text-sm shadow-lg">Gunakan Foto</button>
+      <button onclick="window.closePreview()" class="flex-1 py-3 rounded-xl bg-white/20 text-white font-bold text-sm">Ulangi</button>
+      <button onclick="window.confirmPhoto()" class="flex-1 py-3 rounded-xl bg-blue-500 text-white font-bold text-sm shadow-lg">Gunakan Foto</button>
     </div>
   </div>
 
-  <!-- BOTTOM SHEET: SETELAN WATERMARK -->
+  <!-- SETTINGS SHEET -->
   <div id="settingsSheet" class="fixed inset-0 z-50 bg-black/60 flex-col justify-end">
     <div class="ios-glass w-full max-w-lg mx-auto rounded-t-3xl p-5 shadow-2xl max-h-[92dvh] overflow-y-auto">
-
-      <div class="flex items-center justify-between mb-4 sticky top-0 pb-2 bg-[rgba(28,28,30,0.96)] z-10">
-        <h3 class="text-lg font-extrabold text-white">Setelan Watermark</h3>
-        <button onclick="window.closeSettings()"
-                class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+      <div class="flex items-center justify-between mb-4 sticky top-0 pb-2 bg-[rgba(28,28,30,0.97)] z-10">
+        <h3 class="text-lg font-extrabold text-white">Edit Template</h3>
+        <button onclick="window.closeSettings()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <!-- PREVIEW LIVE -->
-      <p class="text-xs font-bold text-slate-400 mb-2">PREVIEW LIVE</p>
+      <!-- Live Preview -->
       <div class="bg-slate-800 rounded-xl p-3 mb-4 border border-white/10">
-        <canvas id="templatePreviewCanvas" class="w-full rounded-lg" style="aspect-ratio: 4/3;"></canvas>
+        <canvas id="templatePreviewCanvas" class="w-full rounded-lg" style="aspect-ratio: 3/4;"></canvas>
       </div>
 
-      <!-- PILIH TEMPLATE -->
-      <p class="text-xs font-bold text-slate-400 mb-2">DESAIN TEMPLATE</p>
-      <div class="grid grid-cols-2 gap-2 mb-5" id="themeGrid"></div>
+      <!-- Pilih Template -->
+      <p class="text-xs font-bold text-slate-400 mb-2">PILIH DESAIN</p>
+      <div class="grid grid-cols-2 gap-2 mb-6" id="themeGrid"></div>
 
-      <!-- PENGATURAN LOGO -->
-      <div class="flex items-center justify-between mb-2">
-        <p class="text-xs font-bold text-slate-400">PENGATURAN LOGO</p>
-        <label class="flex items-center gap-2 text-xs text-white cursor-pointer">
-          <input type="checkbox" id="toggleLogoVisible" checked
-                 onchange="window.setLogoVisible(this.checked)"
-                 class="accent-amber-400 w-4 h-4">
-          Tampilkan
-        </label>
+      <!-- Pengaturan Toggle -->
+      <p class="text-xs font-bold text-slate-400 mb-2">ELEMEN WATERMARK</p>
+      <div class="mb-4">
+        <div class="toggle-row"><label>Logo</label><input type="checkbox" id="tglLogo" checked onchange="window.toggleElem('logo', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row"><label>Waktu & Tanggal</label><input type="checkbox" id="tglTime" checked onchange="window.toggleElem('showTime', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row"><label>Alamat</label><input type="checkbox" id="tglAddr" checked onchange="window.toggleElem('showAddr', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row"><label>Koordinat</label><input type="checkbox" id="tglCoords" checked onchange="window.toggleElem('showCoords', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row"><label>Cuaca</label><input type="checkbox" id="tglWeather" onchange="window.toggleElem('showWeather', this.checked)" class="accent-amber-400 w-5 h-5"></div>
+        <div class="toggle-row"><label>Catatan Khusus</label><input type="checkbox" id="tglNote" onchange="window.toggleElem('showNote', this.checked)" class="accent-amber-400 w-5 h-5"></div>
       </div>
 
-      <!-- Posisi -->
-      <p class="text-[11px] font-bold text-slate-500 mb-1 mt-2">Posisi</p>
-      <div class="grid grid-cols-4 gap-1.5 mb-3">
-        <button onclick="window.setLogoPos('top-left')"     id="pos-top-left"     class="py-2 rounded bg-white/10 text-[11px] font-bold border border-white/20">Kiri Atas</button>
-        <button onclick="window.setLogoPos('top-right')"    id="pos-top-right"    class="py-2 rounded bg-amber-400 text-black text-[11px] font-bold border border-amber-500">Kanan Atas</button>
-        <button onclick="window.setLogoPos('bottom-left')"  id="pos-bottom-left"  class="py-2 rounded bg-white/10 text-[11px] font-bold border border-white/20">Kiri Bawah</button>
-        <button onclick="window.setLogoPos('bottom-right')" id="pos-bottom-right" class="py-2 rounded bg-white/10 text-[11px] font-bold border border-white/20">Kanan Bawah</button>
+      <!-- Input Catatan -->
+      <div id="noteInputWrap" class="hidden mb-4">
+        <p class="text-xs font-bold text-slate-400 mb-1">Teks Catatan</p>
+        <input type="text" id="inpNote" placeholder="Ketik catatan..." class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2 text-white text-sm" oninput="window.setNote(this.value)">
       </div>
 
-      <!-- Ukuran -->
-      <div class="flex items-center justify-between mb-1 mt-2">
-        <p class="text-[11px] font-bold text-slate-500">Ukuran Logo</p>
-        <span class="text-[11px] font-bold text-amber-400" id="lblLogoSize">64</span>
-      </div>
-      <input type="range" id="rngLogoSize" min="32" max="128" value="64"
-             class="w-full mb-3" oninput="window.setLogoSize(this.value)">
-
-      <!-- Transparansi -->
-      <div class="flex items-center justify-between mb-1 mt-2">
-        <p class="text-[11px] font-bold text-slate-500">Transparansi</p>
-        <span class="text-[11px] font-bold text-amber-400" id="lblLogoOpacity">100%</span>
-      </div>
-      <input type="range" id="rngLogoOpacity" min="10" max="100" value="100"
-             class="w-full mb-3" oninput="window.setLogoOpacity(this.value)">
-
-      <!-- Toggle Opsi -->
-      <div class="grid grid-cols-3 gap-2 mb-5">
-        <button onclick="window.toggleLogoOption('stroke')" id="opt-stroke"
-                class="py-2 rounded bg-amber-400/20 text-amber-300 text-[11px] font-bold border border-amber-500/40">
-          Goresan
-        </button>
-        <button onclick="window.toggleLogoOption('rounded')" id="opt-rounded"
-                class="py-2 rounded bg-amber-400/20 text-amber-300 text-[11px] font-bold border border-amber-500/40">
-          Sudut Bulat
-        </button>
-        <button onclick="window.toggleLogoOption('cropToSquare')" id="opt-cropToSquare"
-                class="py-2 rounded bg-white/10 text-white text-[11px] font-bold border border-white/20">
-          Pangkas
-        </button>
+      <!-- Pengaturan Progres -->
+      <p class="text-xs font-bold text-slate-400 mb-2">SETELAH PROGRES</p>
+      <div class="grid grid-cols-3 gap-2 mb-6">
+        <button onclick="window.setMode('0')" id="sBtnMode0" class="py-2 rounded bg-amber-400 text-black text-xs font-bold">0%</button>
+        <button onclick="window.setMode('50')" id="sBtnMode50" class="py-2 rounded bg-white/10 text-white text-xs font-bold border border-white/20">50%</button>
+        <button onclick="window.setMode('100')" id="sBtnMode100" class="py-2 rounded bg-white/10 text-white text-xs font-bold border border-white/20">100%</button>
       </div>
 
-      <button onclick="window.closeSettings()"
-              class="w-full py-3 rounded-xl bg-amber-400 text-black font-extrabold sticky bottom-0 shadow-lg">
-        Terapkan
-      </button>
+      <button onclick="window.closeSettings()" class="w-full py-3 rounded-xl bg-amber-400 text-black font-extrabold sticky bottom-0 shadow-lg">Terapkan</button>
     </div>
   </div>
 
   <canvas id="photoCanvas" class="hidden"></canvas>
 
-  <!-- SCRIPT MODULE -->
   <script type="module">
     import { checkSession } from './assets/js/supabase.js';
     import { savePhotoLocally, addToUploadQueue } from './assets/js/camera-store.js';
-    import {
-      renderWatermark, watermarkState,
-      WATERMARK_TEMPLATES, initLogo, renderTemplateThumbnail,
-      renderLivePreviewToCanvas, wrapText
-    } from './assets/js/camera-watermark.js';
+    import { renderWatermark, watermarkState, WATERMARK_TEMPLATES, initLogo, renderTemplateThumbnail, renderLivePreviewToCanvas } from './assets/js/camera-watermark.js';
 
     let currentMode = '0';
     let userProfile = null;
     let currentLat = -8.44, currentLng = 114.19;
     let currentAddress = 'Memuat alamat...';
     let latestCapturedBase64 = null;
-    let orientationTimer = null;
+    let videoTrack = null;
+    let flashOn = false;
 
-    // ============================================================
-    // INISIALISASI
-    // ============================================================
     (async function init() {
       if (window.lucide) lucide.createIcons();
-
       initLogo();
 
       const session = await checkSession();
-      if (session && session.profile) {
+      if (session?.profile) {
         userProfile = session.profile;
         document.getElementById('wmId').innerText = userProfile.id_petugas || 'PETUGAS';
-      } else {
-        document.getElementById('wmId').innerText = 'TAMU';
       }
 
       await initCamera();
       updateLocation();
       buildThemeGrid();
-      updateLiveTime();
-      setInterval(updateLiveTime, 1000);
-      setInterval(updateLiveDate, 60000);
-      updateLiveDate();
+      updateLiveTime(); setInterval(updateLiveTime, 1000);
+      updateLiveDate(); setInterval(updateLiveDate, 60000);
 
       document.getElementById('shutterBtn').onclick = takePhoto;
       document.getElementById('btnOpenSettings').onclick = openSettings;
+      document.getElementById('btnFlash').onclick = toggleFlash;
 
-      // Orientation detection
       handleOrientation();
       window.addEventListener('resize', debouncedOrientation);
-      if (window.screen?.orientation) {
-        screen.orientation.addEventListener('change', debouncedOrientation);
-      }
+      if (window.screen?.orientation) screen.orientation.addEventListener('change', debouncedOrientation);
     })();
 
-    function debouncedOrientation() {
-      clearTimeout(orientationTimer);
-      orientationTimer = setTimeout(handleOrientation, 120);
-    }
+    function debouncedOrientation() { setTimeout(handleOrientation, 100); }
 
     function handleOrientation() {
       const w = window.innerWidth, h = window.innerHeight;
       let orient = 'portrait';
-
-      // Prioritas: screen.orientation API (lebih akurat untuk 180°)
       if (window.screen?.orientation?.angle !== undefined) {
         const a = screen.orientation.angle;
-        if (a === 90) orient = 'landscape-ccw';
-        else if (a === 270) orient = 'landscape-cw';
-        else if (a === 180) orient = 'upside-down';
-        else orient = 'portrait';
-      } else {
-        orient = (w > h) ? 'landscape-ccw' : 'portrait';
-      }
-
+        orient = a === 90 ? 'landscape-ccw' : a === 270 ? 'landscape-cw' : a === 180 ? 'upside-down' : 'portrait';
+      } else { orient = (w > h) ? 'landscape-ccw' : 'portrait'; }
+      
       watermarkState.orientation = orient;
       document.body.setAttribute('data-orient', orient);
       refreshLivePreview();
@@ -387,296 +231,143 @@
 
     async function initCamera() {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
-        });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } });
         document.getElementById('cameraStream').srcObject = stream;
-      } catch (err) {
-        alert('Kamera Error: ' + err.message);
-      }
+        videoTrack = stream.getVideoTracks()[0];
+        const caps = videoTrack.getCapabilities?.();
+        if (!caps?.torch) document.getElementById('btnFlash').style.display = 'none'; // Sembunyikan jika tak support
+      } catch (err) { alert('Kamera Error: ' + err.message); }
+    }
+
+    async function toggleFlash() {
+      if (!videoTrack) return;
+      try {
+        flashOn = !flashOn;
+        await videoTrack.applyConstraints({ advanced: [{ torch: flashOn }] });
+        document.getElementById('btnFlash').innerHTML = flashOn ? '<i data-lucide="zap" class="w-5 h-5 text-amber-400"></i>' : '<i data-lucide="zap-off" class="w-5 h-5"></i>';
+        if (window.lucide) lucide.createIcons();
+      } catch (err) { alert('Gagal menyalakan flash: ' + err.message); }
     }
 
     function updateLocation() {
-      if (!navigator.geolocation) {
-        document.getElementById('wmAddress').innerText = 'GPS tidak didukung';
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          currentLat = pos.coords.latitude;
-          currentLng = pos.coords.longitude;
-          document.getElementById('wmCoords').innerText =
-            `${currentLat.toFixed(6)}°S, ${currentLng.toFixed(6)}°E`;
-
-          try {
-            const res = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${currentLat}&lon=${currentLng}`
-            );
-            const d = await res.json();
-            currentAddress = d.display_name || 'Alamat tidak tersedia';
-          } catch {
-            currentAddress = 'Alamat tidak tersedia';
-          }
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        currentLat = pos.coords.latitude; currentLng = pos.coords.longitude;
+        document.getElementById('wmCoords').innerText = `${currentLat.toFixed(6)}°S, ${currentLng.toFixed(6)}°E`;
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${currentLat}&lon=${currentLng}`);
+          const d = await res.json();
+          currentAddress = d.display_name || 'Alamat tidak tersedia';
           document.getElementById('wmAddress').innerText = currentAddress;
           refreshLivePreview();
-        },
-        (err) => {
-          document.getElementById('wmAddress').innerText = 'GPS ditolak';
-          console.warn('GPS error', err);
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
+        } catch { document.getElementById('wmAddress').innerText = 'GPS Error'; }
+      });
     }
 
-    function updateLiveTime() {
-      document.getElementById('wmTime').innerText =
-        new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    }
+    function updateLiveTime() { document.getElementById('wmTime').innerText = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); }
+    function updateLiveDate() { document.getElementById('wmDate').innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
 
-    function updateLiveDate() {
-      document.getElementById('wmDate').innerText =
-        new Date().toLocaleDateString('id-ID', {
-          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-        });
-    }
-
-    // ============================================================
-    // BUILD TEMPLATE GRID (thumbnail + live preview)
-    // ============================================================
+    // Build Template Grid
     function buildThemeGrid() {
       const grid = document.getElementById('themeGrid');
       grid.innerHTML = '';
-
       Object.entries(WATERMARK_TEMPLATES).forEach(([idStr, tpl]) => {
         const id = Number(idStr);
         const btn = document.createElement('div');
         btn.className = 'tpl-thumb' + (id === watermarkState.theme ? ' active' : '');
         btn.id = 'theme-' + id;
-
-        const cvs = renderTemplateThumbnail(tpl, 200, 150);
-        btn.appendChild(cvs);
-
-        const label = document.createElement('p');
-        label.textContent = tpl.name;
-        btn.appendChild(label);
-
+        btn.appendChild(renderTemplateThumbnail(tpl, 200, 150));
+        btn.innerHTML += `<p>${tpl.name}</p>`;
         btn.onclick = () => window.setTheme(id);
         grid.appendChild(btn);
       });
     }
 
-    // ============================================================
-    // FUNGSI GLOBAL
-    // ============================================================
-    window.setMode = function (mode) {
+    // Global Functions
+    window.setMode = function(mode) {
       currentMode = String(mode);
       document.getElementById('wmMode').innerText = mode + '%';
       ['0', '50', '100'].forEach(m => {
-        const btn = document.getElementById('btnMode' + m);
-        if (!btn) return;
-        btn.className = (m === mode)
-          ? 'px-4 py-2 rounded-full font-bold text-sm bg-amber-400 text-black'
-          : 'px-4 py-2 rounded-full font-bold text-sm bg-white/20 text-white';
+        const isActive = m === mode;
+        ['btnMode', 'sBtnMode'].forEach(pref => {
+          const el = document.getElementById(pref + m);
+          if (el) el.className = isActive ? (pref==='btnMode' ? 'px-4 py-2 rounded-full font-bold text-sm bg-amber-400 text-black' : 'py-2 rounded bg-amber-400 text-black text-xs font-bold') : (pref==='btnMode' ? 'px-4 py-2 rounded-full font-bold text-sm bg-white/20 text-white' : 'py-2 rounded bg-white/10 text-white text-xs font-bold border border-white/20');
+        });
       });
       refreshLivePreview();
     };
 
-    window.setTheme = function (themeId) {
+    window.setTheme = function(themeId) {
       watermarkState.theme = themeId;
-
-      // Update live preview watermark box class
       const box = document.getElementById('liveWmBox');
       box.className = `live-wm theme-${themeId}`;
-
-      // Update active state grid
-      Object.keys(WATERMARK_TEMPLATES).forEach(t => {
-        const el = document.getElementById('theme-' + t);
-        if (el) el.classList.toggle('active', Number(t) === themeId);
-      });
-
-      // Apply accent color ke live element (optional)
-      const tpl = WATERMARK_TEMPLATES[themeId];
-      if (tpl?.accent) {
-        document.querySelectorAll('#liveWmBox .wm-mode').forEach(el => {
-          el.style.background = tpl.accent;
-        });
-      }
-
+      Object.keys(WATERMARK_TEMPLATES).forEach(t => document.getElementById('theme-' + t)?.classList.toggle('active', Number(t) === themeId));
       refreshLivePreview();
     };
 
-    window.setLogoPos = function (pos) {
-      watermarkState.logo.position = pos;
-      document.getElementById('liveLogo').className = `live-logo pos-${pos}`;
-
-      ['top-left', 'top-right', 'bottom-left', 'bottom-right'].forEach(p => {
-        const btn = document.getElementById('pos-' + p);
-        if (!btn) return;
-        const active = (p === pos);
-        btn.className = active
-          ? 'py-2 rounded bg-amber-400 text-black text-[11px] font-bold border border-amber-500'
-          : 'py-2 rounded bg-white/10 text-white text-[11px] font-bold border border-white/20';
-      });
+    window.toggleElem = function(key, val) {
+      watermarkState.elements[key] = val;
+      if (key === 'showNote') document.getElementById('noteInputWrap').classList.toggle('hidden', !val);
       refreshLivePreview();
     };
 
-    window.setLogoVisible = function (visible) {
-      watermarkState.logo.visible = !!visible;
-      document.getElementById('liveLogo').style.display = visible ? 'block' : 'none';
+    window.setNote = function(val) {
+      watermarkState.elements.noteText = val;
+      document.getElementById('wmNote').innerText = val ? 'Ket: ' + val : '';
+      document.getElementById('wmNote').classList.toggle('hidden', !val);
       refreshLivePreview();
     };
 
-    window.setLogoSize = function (val) {
-      const v = Number(val);
-      watermarkState.logo.size = v;
-      document.getElementById('lblLogoSize').innerText = v;
-      const liveLogo = document.getElementById('liveLogo');
-      // size 64 = ukuran default; scale proporsional
-      const scale = v / 64;
-      liveLogo.style.width = (56 * scale) + 'px';
-      liveLogo.style.height = (56 * scale) + 'px';
-      refreshLivePreview();
-    };
+    window.openSettings = function() { document.getElementById('settingsSheet').classList.add('show'); refreshLivePreview(); };
+    window.closeSettings = function() { document.getElementById('settingsSheet').classList.remove('show'); };
+    window.closePreview = function() { document.getElementById('previewModal').classList.remove('show'); latestCapturedBase64 = null; };
 
-    window.setLogoOpacity = function (val) {
-      const v = Number(val);
-      watermarkState.logo.opacity = v;
-      document.getElementById('lblLogoOpacity').innerText = v + '%';
-      document.getElementById('liveLogo').style.opacity = v / 100;
-      refreshLivePreview();
-    };
-
-    window.toggleLogoOption = function (key) {
-      const cur = watermarkState.logo[key];
-      watermarkState.logo[key] = !cur;
-      const btn = document.getElementById('opt-' + key);
-      if (btn) {
-        btn.className = watermarkState.logo[key]
-          ? 'py-2 rounded bg-amber-400/20 text-amber-300 text-[11px] font-bold border border-amber-500/40'
-          : 'py-2 rounded bg-white/10 text-white text-[11px] font-bold border border-white/20';
-      }
-      refreshLivePreview();
-    };
-
-    window.openSettings = function () {
-      const sheet = document.getElementById('settingsSheet');
-      sheet.classList.add('show');
-      refreshLivePreview();
-    };
-
-    window.closeSettings = function () {
-      document.getElementById('settingsSheet').classList.remove('show');
-    };
-
-    // ============================================================
-    // PREVIEW & CAPTURE
-    // ============================================================
-    window.closePreview = function () {
-      const modal = document.getElementById('previewModal');
-      modal.classList.remove('show');
-      latestCapturedBase64 = null;
-    };
-
-    window.confirmPhoto = async function () {
-      if (!latestCapturedBase64) {
-        alert('Foto belum tersedia, ulangi capture.');
-        return;
-      }
-
+    window.confirmPhoto = async function() {
+      if (!latestCapturedBase64) return;
       const meta = {
-        mode: currentMode,
-        petugas_id: userProfile?.id_petugas || 'UNKNOWN',
-        petugas_nama: userProfile?.nama || 'Petugas',
+        mode: currentMode, petugas_id: userProfile?.id_petugas || 'UNKNOWN', petugas_nama: userProfile?.nama || 'Petugas',
         time_label: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-        date_label: new Date().toLocaleDateString('id-ID', {
-          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-        }),
-        address: currentAddress,
-        coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`,
-        lat: currentLat,
-        lng: currentLng,
-        captured_at: new Date().toISOString()
+        date_label: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        address: currentAddress, lat: currentLat, lng: currentLng, captured_at: new Date().toISOString()
       };
-
       try {
         await savePhotoLocally(currentMode, latestCapturedBase64, meta);
         await addToUploadQueue(currentMode, latestCapturedBase64, meta);
-      } catch (e) {
-        console.warn('Gagal simpan lokal:', e);
-      }
-
+      } catch (e) { console.warn('Gagal simpan lokal:', e); }
       window.closePreview();
-      if (currentMode === '0') window.setMode('50');
-      else if (currentMode === '50') window.setMode('100');
+      if (currentMode === '0') window.setMode('50'); else if (currentMode === '50') window.setMode('100');
     };
 
     function takePhoto() {
       try {
         const video = document.getElementById('cameraStream');
-        if (!video.videoWidth || !video.videoHeight) {
-          alert('Kamera belum siap, tunggu sebentar.');
-          return;
-        }
-
-        // Pastikan orientasi fresh
+        if (!video.videoWidth) return alert('Kamera belum siap');
         handleOrientation();
-
         const meta = {
-          mode: currentMode,
-          time_label: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-          date_label: new Date().toLocaleDateString('id-ID', {
-            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-          }),
-          address: currentAddress,
-          coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`,
-          petugas_id: userProfile?.id_petugas || 'TAMU',
-          petugas_nama: userProfile?.nama || 'Petugas'
+          mode: currentMode, time_label: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+          date_label: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+          address: currentAddress, coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`, petugas_id: userProfile?.id_petugas || 'TAMU'
         };
-
         const canvas = document.getElementById('photoCanvas');
-        latestCapturedBase64 = renderWatermark(
-          canvas, video, video.videoWidth, video.videoHeight, userProfile || {}, meta
-        );
-
-        if (!latestCapturedBase64) {
-          throw new Error('Render watermark gagal, coba lagi.');
-        }
-
-        // Tampilkan modal preview
+        latestCapturedBase64 = renderWatermark(canvas, video, video.videoWidth, video.videoHeight, userProfile || {}, meta);
+        if (!latestCapturedBase64) throw new Error('Render gagal');
         document.getElementById('previewImage').src = latestCapturedBase64;
         document.getElementById('previewBadge').innerText = currentMode + '%';
         document.getElementById('previewModal').classList.add('show');
-
-      } catch (e) {
-        console.error('takePhoto error:', e);
-        alert('Gagal capture: ' + e.message);
-      }
+      } catch (e) { alert('Gagal capture: ' + e.message); }
     }
 
-    // ============================================================
-    // LIVE PREVIEW di modal setting
-    // ============================================================
     function refreshLivePreview() {
       const cvs = document.getElementById('templatePreviewCanvas');
       if (!cvs) return;
       try {
         renderLivePreviewToCanvas(cvs, {
-          mode: currentMode,
-          time_label: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-          date_label: new Date().toLocaleDateString('id-ID', {
-            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-          }),
-          address: currentAddress,
-          coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`,
-          petugas_id: userProfile?.id_petugas || 'TAMU'
+          mode: currentMode, time_label: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+          date_label: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+          address: currentAddress, coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`, petugas_id: userProfile?.id_petugas || 'TAMU'
         });
-      } catch (e) {
-        console.warn('Live preview error:', e);
-      }
+      } catch (e) { console.warn(e); }
     }
-
-    // Expose untuk dipanggil dari luar kalau perlu
-    window.refreshLivePreview = refreshLivePreview;
   </script>
 </body>
 </html>
