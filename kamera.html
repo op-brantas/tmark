@@ -259,6 +259,7 @@ const CORNER_MAP = {
   'upside-down':   { tl: 'br', br: 'tl', tr: 'bl', bl: 'tr', rot: 180 }
 };
 
+const POS_KEY = { 'top-left': 'tl', 'top-right': 'tr', 'bottom-left': 'bl', 'bottom-right': 'br' };
 const LPF_ALPHA = 0.15;
 let orientationMode = 'auto';
 const sensorState = { rawGx: 0, rawGy: 9.8, filteredGx: 0, filteredGy: 9.8, running: false, rafId: null };
@@ -306,7 +307,7 @@ function placeOverlay(el, photoCorner, maxLen) {
   if (!el) return;
   const orient = document.body.getAttribute('data-phys-orient') || 'portrait';
   const m = CORNER_MAP[orient] || CORNER_MAP.portrait;
-  const sc = m[photoCorner] || 'bl';
+  const sc = m[POS_KEY[photoCorner] || photoCorner] || 'bl';
   const rot90 = Math.abs(m.rot) === 90;
   const W = window.innerWidth, H = window.innerHeight, M = 14;
   const top = (document.querySelector('header')?.offsetHeight || 64) + 6;
@@ -317,7 +318,8 @@ function placeOverlay(el, photoCorner, maxLen) {
 
   const w = el.offsetWidth, h = el.offsetHeight;
   const fw = rot90 ? h : w, fh = rot90 ? w : h;
-  const cx = sc[1] === 'l' ? M + fw / 2 : W - M - fw / 2;
+  const MR = sc === 'br' ? 62 : M; // hindari kolom tombol kanan (0s, 1.0x, #)
+  const cx = sc[1] === 'l' ? M + fw / 2 : W - MR - fw / 2;
   const cy = sc[0] === 't' ? top + fh / 2 : H - bottom - fh / 2;
 
   el.style.left = (cx - w / 2) + 'px';
