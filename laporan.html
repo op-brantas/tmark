@@ -32,12 +32,17 @@
     .ios-input:focus { outline: none; border-color: var(--pupr-blue); box-shadow: 0 0 0 3px var(--pupr-blue-soft); }
     .ios-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-sec); margin-bottom: 6px; margin-left: 4px; }
     
-    .photo-thumb { aspect-ratio: 3/4; border-radius: 12px; overflow: hidden; position: relative; background: var(--bg-app); border: 1px solid var(--border-soft); }
+    .section-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: var(--text-main); border-bottom: 1px solid var(--border-soft); padding-bottom: 8px; margin-bottom: 16px; }
+    .section-title i { color: var(--pupr-blue); }
+
+    .photo-thumb { aspect-ratio: 3/4; border-radius: 12px; overflow: hidden; position: relative; background: var(--bg-app); border: 2px dashed var(--border-strong); cursor: pointer; transition: all 0.2s; }
+    .photo-thumb:active { transform: scale(0.96); }
+    .photo-thumb.filled { border: 1px solid var(--border-soft); border-style: solid; }
     .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
     .photo-status { position: absolute; top: 6px; right: 6px; padding: 2px 6px; border-radius: 6px; font-size: 9px; font-weight: 800; color: white; }
     .status-uploaded { background: #10B981; }
     .status-pending { background: #F59E0B; }
-    .status-empty { background: #64748B; }
+    .status-empty { background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); }
   </style>
 </head>
 <body class="font-sans antialiased pb-[100px] bg-[var(--bg-app)] text-[var(--text-main)]">
@@ -48,8 +53,11 @@
 
     <main class="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       
+      <!-- Judul Halaman -->
       <div>
-        <h1 class="text-2xl font-extrabold text-[var(--text-main)] tracking-tight">Form Laporan Lapangan</h1>
+        <h1 class="text-2xl font-extrabold text-[var(--text-main)] tracking-tight flex items-center gap-2">
+          Form Laporan <span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-1 rounded-md uppercase tracking-wider">Lapkin</span>
+        </h1>
         <p class="text-[13px] font-medium text-[var(--text-sec)] mt-1">Isi detail pekerjaan sesuai kondisi lapangan.</p>
       </div>
 
@@ -58,8 +66,7 @@
         <i data-lucide="alert-circle" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i>
         <div>
           <h3 class="text-[13px] font-bold text-amber-800 dark:text-amber-400">Dokumentasi Belum Lengkap</h3>
-          <p class="text-[12px] text-amber-700 dark:text-amber-500 mt-1">Anda belum mengambil foto 0%, 50%, atau 100%. Silakan ambil foto di menu Kamera terlebih dahulu.</p>
-          <a href="kamera.html" class="inline-block mt-2 px-3 py-1.5 bg-amber-500 text-white text-[11px] font-bold rounded-lg">Buka Kamera &rarr;</a>
+          <p class="text-[12px] text-amber-700 dark:text-amber-500 mt-1">Klik kotak foto di bawah untuk mengambil gambar langsung.</p>
         </div>
       </div>
 
@@ -72,15 +79,36 @@
             <span id="photoStatusText" class="text-xs font-bold text-[var(--text-sec)]">0/3 Terisi</span>
           </div>
           <div class="grid grid-cols-3 gap-3">
-            <div class="photo-thumb" id="thumb0"><div class="w-full h-full flex items-center justify-center text-[var(--text-sec)]"><i data-lucide="camera" class="w-6 h-6"></i></div><span class="photo-status status-empty" id="status0">0%</span></div>
-            <div class="photo-thumb" id="thumb50"><div class="w-full h-full flex items-center justify-center text-[var(--text-sec)]"><i data-lucide="camera" class="w-6 h-6"></i></div><span class="photo-status status-empty" id="status50">50%</span></div>
-            <div class="photo-thumb" id="thumb100"><div class="w-full h-full flex items-center justify-center text-[var(--text-sec)]"><i data-lucide="camera" class="w-6 h-6"></i></div><span class="photo-status status-empty" id="status100">100%</span></div>
+            <!-- Kotak 0% -->
+            <div class="photo-thumb" id="thumb0" onclick="goToCamera(0)">
+              <div class="w-full h-full flex flex-col items-center justify-center text-[var(--text-sec)]">
+                <i data-lucide="camera" class="w-6 h-6 mb-1"></i>
+                <span class="text-[10px] font-bold">Ambil Foto</span>
+              </div>
+              <span class="photo-status status-empty" id="status0">0%</span>
+            </div>
+            <!-- Kotak 50% -->
+            <div class="photo-thumb" id="thumb50" onclick="goToCamera(50)">
+              <div class="w-full h-full flex flex-col items-center justify-center text-[var(--text-sec)]">
+                <i data-lucide="camera" class="w-6 h-6 mb-1"></i>
+                <span class="text-[10px] font-bold">Ambil Foto</span>
+              </div>
+              <span class="photo-status status-empty" id="status50">50%</span>
+            </div>
+            <!-- Kotak 100% -->
+            <div class="photo-thumb" id="thumb100" onclick="goToCamera(100)">
+              <div class="w-full h-full flex flex-col items-center justify-center text-[var(--text-sec)]">
+                <i data-lucide="camera" class="w-6 h-6 mb-1"></i>
+                <span class="text-[10px] font-bold">Ambil Foto</span>
+              </div>
+              <span class="photo-status status-empty" id="status100">100%</span>
+            </div>
           </div>
         </div>
 
         <!-- IDENTITAS & LOKASI -->
         <div class="ios-card p-5 space-y-5">
-          <h3 class="text-sm font-extrabold text-[var(--text-main)] mb-2 border-b border-[var(--border-soft)] pb-2">A. Identitas & Lokasi</h3>
+          <h3 class="section-title"><i data-lucide="map-pin" class="w-4 h-4"></i> A. Identitas & Lokasi</h3>
           
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
@@ -99,40 +127,44 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label class="ios-label">Daerah Irigasi *</label>
-              <input type="text" id="inpDI" class="ios-input opacity-70" readonly>
+              <input type="text" id="inpDI" placeholder="Ketik nama D.I..." class="ios-input" list="historiDI">
+              <datalist id="historiDI"></datalist>
             </div>
             <div>
               <label class="ios-label">Kejuron *</label>
-              <input type="text" id="inpKejuron" placeholder="Nama Kejuron" class="ios-input">
+              <input type="text" id="inpKejuron" placeholder="Ketik nama Kejuron..." class="ios-input" list="historiKejuron">
+              <datalist id="historiKejuron"></datalist>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label class="ios-label">Nama Saluran *</label>
-              <input type="text" id="inpSaluran" placeholder="Cth: Saluran Sekunder Bening" class="ios-input">
+              <input type="text" id="inpSaluran" placeholder="Ketik nama saluran..." class="ios-input" list="historiSaluran">
+              <datalist id="historiSaluran"></datalist>
             </div>
             <div>
               <label class="ios-label">Nama Bangunan</label>
-              <input type="text" id="inpBangunan" placeholder="Cth: Pintu Air B.BU.1" class="ios-input">
+              <input type="text" id="inpBangunan" placeholder="Ketik nama bangunan..." class="ios-input" list="historiBangunan">
+              <datalist id="historiBangunan"></datalist>
             </div>
           </div>
 
-          <!-- FITUR HISTORI (DATALIST) -->
+          <!-- FITUR HISTORI WILAYAH -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="ios-label">Desa/Kelurahan *</label>
-              <input type="text" id="inpDesa" placeholder="Ketik/ Pilih" class="ios-input" list="historiDesa">
+              <input type="text" id="inpDesa" placeholder="Ketik desa..." class="ios-input" list="historiDesa">
               <datalist id="historiDesa"></datalist>
             </div>
             <div>
               <label class="ios-label">Kecamatan *</label>
-              <input type="text" id="inpKecamatan" placeholder="Ketik/ Pilih" class="ios-input" list="historiKecamatan">
+              <input type="text" id="inpKecamatan" placeholder="Ketik kecamatan..." class="ios-input" list="historiKecamatan">
               <datalist id="historiKecamatan"></datalist>
             </div>
             <div>
               <label class="ios-label">Kabupaten *</label>
-              <input type="text" id="inpKabupaten" placeholder="Ketik/ Pilih" class="ios-input" list="historiKabupaten">
+              <input type="text" id="inpKabupaten" placeholder="Ketik kabupaten..." class="ios-input" list="historiKabupaten">
               <datalist id="historiKabupaten"></datalist>
             </div>
           </div>
@@ -140,7 +172,7 @@
 
         <!-- VOLUME PEKERJAAN -->
         <div class="ios-card p-5 space-y-5">
-          <h3 class="text-sm font-extrabold text-[var(--text-main)] mb-2 border-b border-[var(--border-soft)] pb-2">B. Volume Pekerjaan</h3>
+          <h3 class="section-title"><i data-lucide="ruler" class="w-4 h-4"></i> B. Volume Pekerjaan</h3>
           
           <div class="grid grid-cols-2 gap-4">
             <div>
@@ -168,13 +200,13 @@
               <input type="number" id="inpPohon" placeholder="0" class="ios-input">
             </div>
           </div>
-          <p class="text-[10px] text-[var(--text-sec)] mt-1">*Isi 0 jika tidak ada pekerjaan pada item tersebut.</p>
         </div>
 
         <!-- URAIAN KEGIATAN -->
         <div class="ios-card p-5">
-          <h3 class="text-sm font-extrabold text-[var(--text-main)] mb-3 border-b border-[var(--border-soft)] pb-2">C. Uraian Kegiatan (Pilih yang sesuai)</h3>
+          <h3 class="section-title"><i data-lucide="list-checks" class="w-4 h-4"></i> C. Uraian Kegiatan</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- List checkbox -->
             <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Babat Rumput" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Babat Rumput</span></label>
             <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Menaikkan Sampah di Saluran" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Menaikkan Sampah di Saluran</span></label>
             <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Membersihkan Tanaman Liar di Tanggul" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Membersihkan Tanaman Liar di Tanggul</span></label>
@@ -204,7 +236,7 @@
 
         <!-- CATATAN -->
         <div class="ios-card p-5">
-          <h3 class="text-sm font-extrabold text-[var(--text-main)] mb-3">D. Catatan & Usulan</h3>
+          <h3 class="section-title"><i data-lucide="message-square" class="w-4 h-4"></i> D. Catatan & Usulan</h3>
           <div class="space-y-4">
             <div>
               <label class="ios-label">Usulan Perbaikan *</label>
@@ -240,7 +272,7 @@
     const client = initSupabase();
 
     // Kunci untuk menyimpan histori di localStorage
-    const HIST_KEY = 'bbws_wilayah_history_v1';
+    const HIST_KEY = 'bbws_wilayah_history_v2'; // Naikkan versi karena nambah field
 
     (async function init() {
       if (window.lucide) lucide.createIcons();
@@ -267,7 +299,14 @@
     })();
 
     // ==========================================
-    // FUNGSI HISTORI WILAYAH (DESA, KEC, KAB)
+    // FITUR INTERAKTIF: KLIK FOTO -> KAMERA
+    // ==========================================
+    window.goToCamera = function(mode) {
+      window.location.href = `kamera.html?mode=${mode}&return=laporan.html`;
+    };
+
+    // ==========================================
+    // FUNGSI HISTORI WILAYAH (DATALIST)
     // ==========================================
     function loadWilayahHistory() {
       try {
@@ -277,31 +316,38 @@
 
         const fillDatalist = (id, arr) => {
           const dl = $(id);
-          dl.innerHTML = arr.map(val => `<option value="${val}">`).join('');
+          if(dl) dl.innerHTML = (arr || []).map(val => `<option value="${val}">`).join('');
         };
 
-        fillDatalist('historiDesa', hist.desa || []);
-        fillDatalist('historiKecamatan', hist.kecamatan || []);
-        fillDatalist('historiKabupaten', hist.kabupaten || []);
+        fillDatalist('historiDI', hist.di);
+        fillDatalist('historiKejuron', hist.kejuron);
+        fillDatalist('historiSaluran', hist.saluran);
+        fillDatalist('historiBangunan', hist.bangunan);
+        fillDatalist('historiDesa', hist.desa);
+        fillDatalist('historiKecamatan', hist.kecamatan);
+        fillDatalist('historiKabupaten', hist.kabupaten);
       } catch (e) { console.warn('Gagal load histori', e); }
     }
 
-    function saveWilayahToHistory(desa, kecamatan, kabupaten) {
+    function saveWilayahToHistory(data) {
       try {
         const raw = localStorage.getItem(HIST_KEY);
-        let hist = raw ? JSON.parse(raw) : { desa: [], kecamatan: [], kabupaten: [] };
+        let hist = raw ? JSON.parse(raw) : { di: [], kejuron: [], saluran: [], bangunan: [], desa: [], kecamatan: [], kabupaten: [] };
 
-        // Fungsi untuk menambah unik dan membatasi maksimal 10 item
         const addUnique = (arr, val) => {
-          if (!val) return arr;
+          if (!val) return arr || [];
           const clean = val.trim();
-          const filtered = arr.filter(item => item.toLowerCase() !== clean.toLowerCase());
-          return [clean, ...filtered].slice(0, 10); // Simpan 10 terakhir
+          const filtered = (arr || []).filter(item => item.toLowerCase() !== clean.toLowerCase());
+          return [clean, ...filtered].slice(0, 15); // Simpan 15 terakhir
         };
 
-        hist.desa = addUnique(hist.desa, desa);
-        hist.kecamatan = addUnique(hist.kecamatan, kecamatan);
-        hist.kabupaten = addUnique(hist.kabupaten, kabupaten);
+        hist.di = addUnique(hist.di, data.di);
+        hist.kejuron = addUnique(hist.kejuron, data.kejuron);
+        hist.saluran = addUnique(hist.saluran, data.saluran);
+        hist.bangunan = addUnique(hist.bangunan, data.bangunan);
+        hist.desa = addUnique(hist.desa, data.desa);
+        hist.kecamatan = addUnique(hist.kecamatan, data.kecamatan);
+        hist.kabupaten = addUnique(hist.kabupaten, data.kabupaten);
 
         localStorage.setItem(HIST_KEY, JSON.stringify(hist));
       } catch (e) { console.warn('Gagal simpan histori', e); }
@@ -321,12 +367,19 @@
 
         if (photo && photo.imageData) {
           count++;
+          thumbEl.classList.add('filled');
           thumbEl.innerHTML = `<img src="${photo.imageData}">`;
+          
           const isUploaded = photo.meta?.drive_status === 'uploaded';
           statusEl.className = `photo-status ${isUploaded ? 'status-uploaded' : 'status-pending'}`;
           statusEl.innerText = isUploaded ? '✓ Drive' : '⏳ Antre';
         } else {
-          thumbEl.innerHTML = `<div class="w-full h-full flex items-center justify-center text-[var(--text-sec)]"><i data-lucide="camera" class="w-6 h-6"></i></div>`;
+          thumbEl.classList.remove('filled');
+          thumbEl.innerHTML = `
+            <div class="w-full h-full flex flex-col items-center justify-center text-[var(--text-sec)]">
+              <i data-lucide="camera" class="w-6 h-6 mb-1"></i>
+              <span class="text-[10px] font-bold">Ambil Foto</span>
+            </div>`;
           statusEl.className = 'photo-status status-empty';
           statusEl.innerText = mode + '%';
         }
@@ -348,23 +401,29 @@
       const kegiatan = Array.from(document.querySelectorAll('.chk-kegiatan:checked')).map(el => el.value);
       if ($('inpLainnya').value.trim()) kegiatan.push($('inpLainnya').value.trim());
 
-      // 2. Ambil Nilai Wilayah
-      const desa = $('inpDesa').value.trim();
-      const kecamatan = $('inpKecamatan').value.trim();
-      const kabupaten = $('inpKabupaten').value.trim();
+      // 2. Ambil Nilai Form
+      const formData = {
+        di: $('inpDI').value.trim(),
+        kejuron: $('inpKejuron').value.trim(),
+        saluran: $('inpSaluran').value.trim(),
+        bangunan: $('inpBangunan').value.trim(),
+        desa: $('inpDesa').value.trim(),
+        kecamatan: $('inpKecamatan').value.trim(),
+        kabupaten: $('inpKabupaten').value.trim()
+      };
 
-      // 3. Siapkan Data
+      // 3. Siapkan Data untuk Supabase
       const payload = {
         id_petugas: currentProfile[COLUMNS.users.id],
         jenis_pekerjaan: 'Pekerjaan Lapangan',
         metode_kerja: $('inpMetode').value,
-        daerah_irigasi: $('inpDI').value,
-        kejuron: $('inpKejuron').value.trim() || null,
-        nama_saluran: $('inpSaluran').value.trim() || null,
-        nama_bangunan: $('inpBangunan').value.trim() || null,
-        desa_kelurahan: desa || null,
-        kecamatan: kecamatan || null,
-        kabupaten: kabupaten || null,
+        daerah_irigasi: formData.di || null,
+        kejuron: formData.kejuron || null,
+        nama_saluran: formData.saluran || null,
+        nama_bangunan: formData.bangunan || null,
+        desa_kelurahan: formData.desa || null,
+        kecamatan: formData.kecamatan || null,
+        kabupaten: formData.kabupaten || null,
         
         luas_area_m2: parseFloat($('inpLuas').value) || 0,
         panjang_saluran_m: parseFloat($('inpPanjang').value) || 0,
@@ -390,7 +449,7 @@
         if (error) throw error;
 
         // Simpan Histori Wilayah
-        saveWilayahToHistory(desa, kecamatan, kabupaten);
+        saveWilayahToHistory(formData);
 
         // Hapus foto dari memori HP setelah sukses
         await clearLocalPhotos();
