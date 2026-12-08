@@ -4,201 +4,156 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#070B14">
   <title>Kamera Inspeksi - BBWS Brantas</title>
+  <link rel="icon" href="data:,">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     :root {
-      --spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     html, body {
-      background: #000000;
+      background-color: #070B14;
       color: #FFFFFF;
+      -webkit-tap-highlight-color: transparent;
       overflow: hidden;
       height: 100dvh;
       width: 100vw;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       user-select: none;
     }
 
-    /* Kamera Viewfinder */
-    #cameraContainer {
+    #cameraStream {
       position: absolute;
       inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
-    }
-
-    #cameraStream {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 0.3s var(--spring);
-      transform-origin: center center;
+      z-index: 0;
+      transition: transform 0.25s ease;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
     }
 
-    body.front-cam #cameraStream { transform: scaleX(-1); }
-    body.front-cam[data-orient="landscape-ccw"] #cameraStream { transform: rotate(90deg) scaleX(-1) scale(1.75); }
-    body.front-cam[data-orient="landscape-cw"] #cameraStream { transform: rotate(-90deg) scaleX(-1) scale(1.75); }
-    body.front-cam[data-orient="upside-down"] #cameraStream { transform: rotate(180deg) scaleX(-1); }
+    .camera-grid {
+      background-image: linear-gradient(to right, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 33.333% 33.333%;
+    }
 
-    body:not(.front-cam)[data-orient="landscape-ccw"] #cameraStream { transform: rotate(90deg) scale(1.75); }
-    body:not(.front-cam)[data-orient="landscape-cw"] #cameraStream { transform: rotate(-90deg) scale(1.75); }
-    body:not(.front-cam)[data-orient="upside-down"] #cameraStream { transform: rotate(180deg); }
+    .orient-icon {
+      transition: transform 0.35s var(--spring);
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+    body[data-phys-orient="landscape-ccw"] .orient-icon { transform: translate3d(0, 0, 0) rotate(90deg); }
+    body[data-phys-orient="landscape-cw"] .orient-icon { transform: translate3d(0, 0, 0) rotate(-90deg); }
+    body[data-phys-orient="upside-down"] .orient-icon { transform: translate3d(0, 0, 0) rotate(180deg); }
 
-    /* Layer Watermark & Logo yang Berotasi Mengikuti Sensor HP */
-    .ui-layer {
-      position: absolute;
-      z-index: 10;
+    /* Watermark Live (mengikuti sensor rotasi HP & tema aktif) */
+    .watermark {
+      position: fixed;
+      left: 14px;
+      bottom: 148px;
+      z-index: 20;
+      max-width: min(350px, calc(100vw - 28px));
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+      backface-visibility: hidden;
+      transition: transform 0.3s var(--spring), top 0.3s ease, bottom 0.3s ease, left 0.3s ease, right 0.3s ease;
+      transform-origin: bottom left;
       pointer-events: none;
-      width: 100vw;
-      height: 100dvh;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) rotate(0deg);
-      transform-origin: center center;
-      transition: transform 0.3s var(--spring), width 0.3s var(--spring), height 0.3s var(--spring);
     }
 
-    body[data-orient="landscape-ccw"] .ui-layer {
-      width: 100dvh;
-      height: 100vw;
-      transform: translate(-50%, -50%) rotate(90deg);
+    body[data-phys-orient="landscape-ccw"] .watermark {
+      top: 44px;
+      left: 14px;
+      bottom: auto;
+      right: auto;
+      max-width: min(330px, calc(100dvh - 220px));
+      transform-origin: top left;
+      transform: translate3d(0, 0, 0) rotate(90deg) translateY(-100%);
     }
 
-    body[data-orient="landscape-cw"] .ui-layer {
-      width: 100dvh;
-      height: 100vw;
-      transform: translate(-50%, -50%) rotate(-90deg);
+    body[data-phys-orient="landscape-cw"] .watermark {
+      bottom: -16px;
+      left: 88px;
+      top: auto;
+      right: auto;
+      max-width: min(330px, calc(100dvh - 240px));
+      transform-origin: top left;
+      transform: translate3d(0, 0, 0) rotate(-90deg) translateY(100%);
     }
 
-    body[data-orient="upside-down"] .ui-layer {
-      transform: translate(-50%, -50%) rotate(180deg);
+    body[data-phys-orient="upside-down"] .watermark {
+      top: 78px;
+      right: 16px;
+      bottom: auto;
+      left: auto;
+      max-width: min(330px, calc(100vw - 32px));
+      transform-origin: top right;
+      transform: translate3d(0, 0, 0) rotate(180deg) translateY(-100%);
     }
 
-    /* Watermark Live */
-    .live-wm {
-      position: absolute;
-      bottom: 152px;
-      left: 16px;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-      max-width: 86%;
-      pointer-events: none;
-      transition: all 0.22s var(--spring);
+    @media (orientation: landscape) {
+      .orient-icon { transform: translate3d(0, 0, 0) !important; }
+      .watermark {
+        position: fixed !important;
+        left: 14px !important;
+        bottom: 96px !important;
+        top: auto !important;
+        right: auto !important;
+        max-width: min(420px, 52vw) !important;
+        transform: translate3d(0, 0, 0) !important;
+        transform-origin: bottom left !important;
+      }
+    }
+
+    .live-wm-card {
       border-radius: 16px;
       padding: 11px 13px;
       background: rgba(15, 23, 42, 0.82);
       border-left: 4px solid #F59E0B;
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
     }
-
-    .live-wm.tpl-tugas { border-left-color: #0A84FF; background: rgba(15, 23, 42, 0.88); }
-    .live-wm.tpl-inspeksi { border-left-color: #FF9F0A; background: rgba(28, 28, 30, 0.90); }
-    .live-wm.tpl-proyek { border-left-color: #FACC15; background: rgba(15, 23, 42, 0.90); }
-    .live-wm.tpl-patroli { border-left-color: #FF3B30; background: rgba(28, 28, 30, 0.90); }
-    .live-wm.tpl-glass { border-left-color: #38BDF8; background: rgba(15, 23, 42, 0.62); }
-    .live-wm.tpl-minimal {
+    .live-wm-card.tpl-tugas { border-left-color: #0A84FF; background: rgba(15, 23, 42, 0.88); }
+    .live-wm-card.tpl-inspeksi { border-left-color: #FF9F0A; background: rgba(28, 28, 30, 0.90); }
+    .live-wm-card.tpl-proyek { border-left-color: #FACC15; background: rgba(15, 23, 42, 0.90); }
+    .live-wm-card.tpl-patroli { border-left-color: #FF3B30; background: rgba(28, 28, 30, 0.90); }
+    .live-wm-card.tpl-glass { border-left-color: #38BDF8; background: rgba(15, 23, 42, 0.62); }
+    .live-wm-card.tpl-minimal {
       background: transparent;
-      border-left: 3px solid #30D158;
+      border-left: 3.5px solid #30D158;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       padding: 2px 0 2px 10px;
     }
 
-    .wm-kicker { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #F59E0B; margin-bottom: 2px; }
-    .wm-hero-clock { font-size: 26px; font-weight: 800; line-height: 1.05; font-family: 'JetBrains Mono', monospace; color: #FFFFFF; margin-bottom: 3px; }
-    .wm-hero-title { font-size: 16px; font-weight: 900; line-height: 1.15; color: #FFFFFF; margin-bottom: 2px; }
-    .wm-sub-name { font-size: 11px; font-weight: 700; color: #E2E8F0; margin-bottom: 6px; }
-    .wm-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; flex-wrap: wrap; }
-    .wm-badge { background: #F59E0B; color: #0F172A; font-weight: 900; padding: 2px 7px; border-radius: 6px; font-size: 10px; }
-    .wm-time { background: #FFFFFF; color: #0F172A; font-weight: 800; padding: 2px 7px; border-radius: 6px; font-size: 10px; }
-    .wm-mode { background: #30D158; color: #0F172A; font-weight: 800; padding: 2px 7px; border-radius: 6px; font-size: 10px; }
-    .wm-date { font-size: 10px; font-weight: 700; margin-bottom: 2px; color: #F8FAFC; }
-    .wm-addr { font-size: 10px; color: #E2E8F0; line-height: 1.28; margin-bottom: 2px; }
-    .wm-coords { font-size: 10px; color: #FDE047; font-family: 'JetBrains Mono', monospace; font-weight: 700; }
-    .wm-note { font-size: 10px; color: #BAE6FD; font-weight: 600; margin-top: 2px; }
-    .wm-footer { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #CBD5E1; margin-top: 5px; }
-    .wm-small-logo { width: 13px; height: 13px; border-radius: 3px; object-fit: contain; display: none; }
-
-    /* Logo Utama Live */
-    .live-logo {
-      position: absolute;
-      width: 56px;
-      height: 56px;
-      border-radius: 12px;
-      object-fit: contain;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
-      pointer-events: none;
-      transition: all 0.25s var(--spring);
-    }
-    .pos-top-left { top: calc(68px + var(--safe-top)); left: 16px; }
-    .pos-top-right { top: calc(68px + var(--safe-top)); right: 16px; }
-    .pos-bottom-left { bottom: 152px; left: 16px; }
-    .pos-bottom-right { bottom: 152px; right: 16px; }
-
-    /* iOS Controls & Bottom Sheet */
     .ios-pill-btn {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 9999px;
-      background: rgba(28, 28, 30, 0.72);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 0.5px solid rgba(255, 255, 255, 0.18);
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #FFFFFF;
       transition: transform 0.2s var(--spring);
     }
-    .ios-pill-btn:active { transform: scale(0.9); }
-
-    .shutter-btn {
-      width: 74px;
-      height: 74px;
-      border-radius: 9999px;
-      border: 3.5px solid #FFFFFF;
-      padding: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(255, 255, 255, 0.12);
-      transition: transform 0.22s var(--spring);
-    }
-    .shutter-btn:active { transform: scale(0.88); }
-    .shutter-inner { width: 100%; height: 100%; border-radius: 9999px; background: #FFFFFF; }
-
-    #previewModal, #settingsSheet { display: none; }
-    #previewModal.show, #settingsSheet.show { display: flex; }
-
-    .ios-sheet-panel {
-      background: rgba(28, 28, 30, 0.97);
-      backdrop-filter: blur(28px) saturate(190%);
-      -webkit-backdrop-filter: blur(28px) saturate(190%);
-      border-top-left-radius: 28px;
-      border-top-right-radius: 28px;
-      border-top: 0.5px solid rgba(255, 255, 255, 0.16);
-    }
-
-    .ios-grabber { width: 36px; height: 5px; border-radius: 9999px; background: rgba(255, 255, 255, 0.28); margin: 8px auto 6px auto; }
-    .ios-group { background: rgba(44, 44, 46, 0.85); border-radius: 16px; border: 0.5px solid rgba(255, 255, 255, 0.1); overflow: hidden; }
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-bottom: 0.5px solid rgba(255, 255, 255, 0.1); }
-    .toggle-row:last-child { border-bottom: none; }
-    .toggle-row label { font-size: 13px; font-weight: 500; color: #FFFFFF; }
-    .toggle-row label.locked { color: #98989D; font-style: italic; }
+    .ios-pill-btn:active { transform: scale(0.92); }
 
     .tpl-thumb {
       border: 1.5px solid rgba(255, 255, 255, 0.12);
@@ -206,106 +161,139 @@
       padding: 6px;
       cursor: pointer;
       transition: all 0.2s var(--spring);
-      background: rgba(44, 44, 46, 0.75);
+      background: rgba(44, 44, 46, 0.78);
       display: flex;
       flex-direction: column;
       align-items: center;
     }
     .tpl-thumb.active { border-color: #FF9F0A; background: rgba(255, 159, 10, 0.18); }
-    .tpl-thumb canvas { width: 100%; border-radius: 8px; height: 70px; object-fit: cover; }
+    .tpl-thumb canvas { width: 100%; border-radius: 8px; height: 68px; object-fit: cover; }
     .tpl-thumb p { font-size: 11px; font-weight: 700; color: #FFFFFF; text-align: center; margin-top: 5px; }
+
+    #flashEffect { position: absolute; inset: 0; background: #FFFFFF; z-index: 45; opacity: 0; pointer-events: none; }
+    .flash-animate { animation: flashAnim 0.3s ease-out; }
+    @keyframes flashAnim { 0% { opacity: 0.9; } 100% { opacity: 0; } }
   </style>
 </head>
+<body class="relative select-none antialiased" data-phys-orient="portrait">
 
-<body data-orient="portrait">
-
-  <!-- Viewfinder Kamera -->
-  <div id="cameraContainer">
+  <!-- LAYER 1: VIEWFINDER KAMERA -->
+  <div id="viewfinderStage" class="absolute inset-0 overflow-hidden bg-slate-950 z-0">
     <video id="cameraStream" autoplay playsinline muted></video>
+    <div id="gridOverlay" class="hidden camera-grid absolute inset-0 z-[5] pointer-events-none"></div>
+
+    <!-- WATERPAS DIGITAL -->
+    <div id="waterpasWrapper" class="hidden absolute inset-0 z-[7] pointer-events-none flex items-center justify-center">
+      <div class="relative flex flex-col items-center">
+        <div class="w-44 h-[1.5px] bg-white/30 relative flex items-center justify-center">
+          <div class="w-8 h-3 border-x-2 border-amber-400/80"></div>
+          <div id="waterpasBar" class="absolute w-32 h-[2px] bg-amber-400 rounded-full transition-colors duration-150"></div>
+        </div>
+        <div id="waterpasTrack" class="mt-2.5 w-32 h-3.5 rounded-full bg-black/55 border border-white/25 backdrop-blur-sm relative flex items-center justify-center overflow-hidden">
+          <div class="w-4 h-full border-x border-white/40 z-10"></div>
+          <div id="waterpasBubble" class="w-3.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]"></div>
+        </div>
+        <span id="waterpasDegText" class="mt-1 px-1.5 py-0.5 rounded bg-black/50 font-mono text-[10px] font-bold text-amber-300 tabular-nums">0.0°</span>
+      </div>
+    </div>
   </div>
 
-  <!-- Layer Watermark & Logo yang Berotasi -->
-  <div class="ui-layer" id="uiLayer">
-    <img id="liveLogo" src="assets/img/logo-bbws.svg" class="live-logo pos-top-right" onerror="this.style.display='none'">
+  <!-- LAYER 2: LOGO LIVE OVERLAY -->
+  <div id="liveLogoWrapper" class="fixed z-[20] top-20 right-4 pointer-events-none transition-all duration-300">
+    <img id="liveLogoImg" src="assets/img/logo-bbws.svg" alt="Logo Instansi" class="orient-icon w-16 h-16 object-contain rounded-xl border-2 border-white shadow-lg bg-white/10">
+  </div>
 
-    <div id="liveWmBox" class="live-wm tpl-timemark">
-      <div id="wmKicker" class="wm-kicker">TIMEMARK PUPR</div>
-      <div id="wmHeroClock" class="wm-hero-clock">07:15</div>
-      <div id="wmHeroTitle" class="wm-hero-title hidden">TUGAS LAPANGAN</div>
-      <div id="wmSubName" class="wm-sub-name hidden"></div>
+  <!-- LAYER 2: WATERMARK LIVE SINKRON DENGAN TEMPLATE & SENSOR HP -->
+  <div id="watermarkContainer" class="watermark">
+    <div id="liveWmCard" class="live-wm-card tpl-timemark">
+      <div id="wmKicker" class="text-[9px] font-extrabold uppercase tracking-wider text-amber-400 mb-0.5">TIMEMARK PUPR</div>
+      <div id="wmHeroClock" class="text-[26px] font-extrabold leading-none font-mono text-white mb-1 tabular-nums">07:15</div>
+      <div id="wmHeroTitle" class="hidden text-base font-black leading-tight text-white mb-0.5">TUGAS LAPANGAN</div>
+      <div id="wmSubName" class="hidden text-[11px] font-bold text-slate-200 mb-1.5"></div>
 
-      <div id="wmBadgeRow" class="wm-row">
-        <span id="wmId" class="wm-badge">PETUGAS</span>
-        <span id="wmTime" class="wm-time">--:--</span>
-        <span id="wmMode" class="wm-mode">0%</span>
+      <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+        <span id="wmId" class="bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded-md text-[10px]">OPI-SP-1</span>
+        <span id="wmTime" class="bg-white/95 text-slate-950 font-extrabold px-2 py-0.5 rounded-md text-[10px] tabular-nums">--:--</span>
+        <span id="wmMode" class="bg-emerald-400 text-slate-950 font-extrabold px-2 py-0.5 rounded-md text-[10px]">0%</span>
       </div>
 
-      <p id="wmDate" class="wm-date">--/--/----</p>
-      <p id="wmAddress" class="wm-addr">Mendeteksi lokasi GPS...</p>
-      <p id="wmCoords" class="wm-coords">-8.440000°S, 114.190000°E</p>
-      <p id="wmNote" class="wm-note hidden"></p>
+      <p id="wmDate" class="text-[10px] font-bold text-slate-50 leading-tight">Memuat tanggal...</p>
+      <p id="wmAddress" class="text-[10px] text-slate-200 leading-snug mt-0.5 break-words">Mendeteksi lokasi GPS...</p>
+      <p id="wmCoords" class="text-[10px] font-bold font-mono text-amber-300 mt-0.5 tabular-nums">-8.443026°S, 114.194000°E</p>
+      <p id="wmNoteDisplay" class="hidden text-[10px] font-semibold text-sky-200 mt-1"></p>
 
-      <div id="wmFooter" class="wm-footer">
-        <img id="wmSmallLogoImg" src="assets/img/logo-bbws.svg" class="wm-small-logo" alt="">
+      <div class="flex items-center gap-1.5 mt-1.5 text-[9px] text-slate-300 font-medium">
+        <img id="wmSmallLogoImg" src="assets/img/logo-bbws.svg" alt="" class="hidden w-3.5 h-3.5 rounded object-contain">
         <span id="wmFooterText">✔ Timemark BBWS menjamin keaslian waktu & GPS</span>
       </div>
     </div>
   </div>
 
-  <!-- Kontrol iOS Utama -->
-  <div class="relative z-30 h-full flex flex-col justify-between pointer-events-none">
-    <header class="pointer-events-auto flex justify-between items-center px-3.5 pb-3 bg-gradient-to-b from-black/80 via-black/35 to-transparent" style="padding-top: calc(12px + var(--safe-top));">
-      <button id="btnBack" class="ios-pill-btn" aria-label="Kembali">
-        <i data-lucide="chevron-left" class="w-5 h-5"></i>
-      </button>
+  <!-- LAYER 3: KONTROL KAMERA -->
+  <div class="relative z-30 h-full w-full flex flex-col justify-between pointer-events-none">
+    <header class="pointer-events-auto flex items-center justify-between gap-2 px-3.5 pb-3 bg-gradient-to-b from-black/85 via-black/45 to-transparent" style="padding-top: calc(12px + var(--safe-top));">
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btnBack" class="ios-pill-btn" title="Kembali">
+          <i data-lucide="chevron-left" class="w-5 h-5 orient-icon"></i>
+        </button>
+        <button type="button" id="btnFlash" class="ios-pill-btn relative" title="Flash">
+          <i data-lucide="zap-off" class="w-4 h-4 orient-icon"></i>
+          <span id="flashBadgeText" class="hidden absolute -bottom-1 right-0 px-1 rounded bg-amber-400 text-slate-950 text-[8px] font-black">ON</span>
+        </button>
+      </div>
 
       <div class="flex flex-col items-center">
         <span class="font-bold text-[13px] tracking-tight">Kamera Inspeksi</span>
         <span id="taskContextPill" class="text-[10px] font-semibold text-amber-300 bg-white/10 px-2.5 py-0.5 rounded-full mt-0.5">
-          Mode Bebas • <span id="savedSlotsCount">0/3</span> Foto • <span id="orientBadge">Portrait</span>
+          <span id="taskContextLabel">Mode Bebas</span> • <span id="savedSlotsCount">0/3</span> Foto • <span id="orientBadge">Portrait</span>
         </span>
       </div>
 
       <div class="flex items-center gap-1.5">
-        <button id="btnRotateManual" class="ios-pill-btn" title="Putar Orientasi" aria-label="Putar Orientasi">
-          <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+        <button type="button" id="btnSwitchCam" class="ios-pill-btn" title="Ganti Kamera">
+          <i data-lucide="refresh-cw" class="w-4 h-4 orient-icon"></i>
         </button>
-        <button id="btnSwitchCam" class="ios-pill-btn" title="Ganti Kamera" aria-label="Ganti Kamera">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-        </button>
-        <button id="btnFlash" class="ios-pill-btn" title="Flash" aria-label="Flash">
-          <i data-lucide="zap-off" class="w-4 h-4"></i>
-        </button>
-        <button id="btnOpenSettings" class="ios-pill-btn" title="Pengaturan & Template" aria-label="Pengaturan">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-400"></i>
+        <button type="button" id="btnOpenSettings" class="ios-pill-btn" title="Template & Logo">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-400 orient-icon"></i>
         </button>
       </div>
     </header>
 
-    <footer class="pointer-events-auto px-5 pt-6 bg-gradient-to-t from-black via-black/80 to-transparent" style="padding-bottom: calc(20px + var(--safe-bottom));">
-      <div class="flex justify-center mb-5">
+    <!-- PANEL SAMPING KANAN (TIMER, ZOOM, GRID, WATERPAS, GPS) -->
+    <div class="flex-1 relative flex items-end justify-end px-3.5 pb-2 max-w-5xl w-full mx-auto min-h-0">
+      <div class="pointer-events-auto flex flex-col items-center gap-2 mb-1">
+        <button type="button" id="btnTimer" class="ios-pill-btn text-[11px] font-extrabold"><span id="timerLabel" class="orient-icon">0s</span></button>
+        <button type="button" id="btnZoom" class="ios-pill-btn text-[11px] font-extrabold"><span id="zoomLabel" class="orient-icon">1.0x</span></button>
+        <button type="button" id="btnGrid" class="ios-pill-btn text-xs font-mono font-black" title="Grid Bantu"><span class="orient-icon">#</span></button>
+        <button type="button" id="btnWaterpas" class="ios-pill-btn" title="Waterpas"><i data-lucide="minus" class="w-4 h-4 orient-icon"></i></button>
+        <button type="button" id="btnGps" class="ios-pill-btn text-emerald-300" title="Perbarui GPS"><i data-lucide="map-pin" class="w-4 h-4 orient-icon"></i></button>
+      </div>
+    </div>
+
+    <footer class="pointer-events-auto px-5 pt-4 bg-gradient-to-t from-black via-black/85 to-transparent" style="padding-bottom: calc(18px + var(--safe-bottom));">
+      <div class="flex justify-center mb-4">
         <div class="inline-flex p-1 rounded-full bg-white/15 backdrop-blur-md border border-white/15 gap-1">
-          <button onclick="window.setMode('0')" id="btnMode0" class="px-4 py-1.5 rounded-full font-bold text-xs bg-amber-400 text-black transition">0% Awal</button>
-          <button onclick="window.setMode('50')" id="btnMode50" class="px-4 py-1.5 rounded-full font-bold text-xs text-white/80 hover:text-white transition">50% Proses</button>
-          <button onclick="window.setMode('100')" id="btnMode100" class="px-4 py-1.5 rounded-full font-bold text-xs text-white/80 hover:text-white transition">100% Selesai</button>
+          <button type="button" onclick="window.setMode('0')" id="btnMode0" class="px-4 py-1.5 rounded-full font-bold text-xs bg-amber-400 text-black transition">0% Awal</button>
+          <button type="button" onclick="window.setMode('50')" id="btnMode50" class="px-4 py-1.5 rounded-full font-bold text-xs text-white/80 hover:text-white transition">50% Proses</button>
+          <button type="button" onclick="window.setMode('100')" id="btnMode100" class="px-4 py-1.5 rounded-full font-bold text-xs text-white/80 hover:text-white transition">100% Selesai</button>
         </div>
       </div>
 
       <div class="flex items-center justify-between max-w-sm mx-auto px-2">
-        <button id="btnToTugas" class="flex flex-col items-center gap-1 text-white/85 hover:text-white transition active:scale-95">
+        <button type="button" id="btnToTugas" class="flex flex-col items-center gap-1 text-white/85 hover:text-white transition active:scale-95">
           <div class="w-11 h-11 rounded-full bg-white/15 border border-white/15 flex items-center justify-center">
-            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+            <i data-lucide="clipboard-list" class="w-5 h-5 orient-icon"></i>
           </div>
           <span class="text-[10px] font-semibold">Tugas</span>
         </button>
 
-        <button id="shutterBtn" class="shutter-btn" aria-label="Ambil Foto">
-          <div class="shutter-inner"></div>
+        <button type="button" id="shutterBtn" aria-label="Ambil Foto" class="w-[74px] h-[74px] rounded-full border-[3.5px] border-white p-1.5 flex items-center justify-center bg-white/10 active:scale-90 transition">
+          <div class="w-full h-full rounded-full bg-white"></div>
         </button>
 
-        <button id="btnToLaporan" class="flex flex-col items-center gap-1 text-amber-300 hover:text-amber-200 transition active:scale-95">
+        <button type="button" id="btnToLaporan" class="flex flex-col items-center gap-1 text-amber-300 hover:text-amber-200 transition active:scale-95">
           <div class="w-11 h-11 rounded-full bg-amber-400/20 border border-amber-400/40 flex items-center justify-center">
-            <i data-lucide="file-check-2" class="w-5 h-5 text-amber-400"></i>
+            <i data-lucide="file-check-2" class="w-5 h-5 text-amber-400 orient-icon"></i>
           </div>
           <span class="text-[10px] font-bold">Laporan</span>
         </button>
@@ -313,14 +301,14 @@
     </footer>
   </div>
 
-  <!-- PREVIEW MODAL -->
-  <div id="previewModal" class="fixed inset-0 z-[60] bg-black/95 flex-col justify-between p-4" style="padding-top: calc(16px + var(--safe-top)); padding-bottom: calc(20px + var(--safe-bottom));">
+  <!-- MODAL PRATINJAU HASIL FOTO -->
+  <div id="previewModal" class="hidden fixed inset-0 z-[60] bg-black/95 flex-col justify-between p-4" style="padding-top: calc(16px + var(--safe-top)); padding-bottom: calc(20px + var(--safe-bottom));">
     <div class="flex justify-between items-center">
       <div class="flex items-center gap-2">
         <span id="previewBadge" class="bg-amber-400 text-black font-black px-3 py-1 rounded-full text-xs">0%</span>
         <span id="previewOrientLabel" class="text-xs font-semibold text-white/75">Portrait</span>
       </div>
-      <button onclick="window.closePreview()" class="ios-pill-btn">
+      <button type="button" onclick="window.closePreview()" class="ios-pill-btn">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
@@ -331,26 +319,26 @@
 
     <div class="flex flex-col gap-2.5 max-w-md w-full mx-auto">
       <div class="flex gap-2.5">
-        <button onclick="window.closePreview()" class="flex-1 py-3 rounded-full bg-white/15 text-white font-bold text-sm active:scale-95 transition">Ulangi</button>
-        <button onclick="window.confirmPhoto(false)" class="flex-1 py-3 rounded-full bg-[#0A84FF] text-white font-bold text-sm shadow-lg active:scale-95 transition">Simpan Foto</button>
+        <button type="button" onclick="window.closePreview()" class="flex-1 py-3 rounded-full bg-white/15 text-white font-bold text-sm active:scale-95 transition">Ulangi</button>
+        <button type="button" onclick="window.confirmPhoto(false)" class="flex-1 py-3 rounded-full bg-[#0A84FF] text-white font-bold text-sm shadow-lg active:scale-95 transition">Simpan Foto</button>
       </div>
-      <button onclick="window.confirmPhoto(true)" class="w-full py-3 rounded-full bg-[#30D158] text-black font-extrabold text-sm shadow-lg active:scale-95 transition">
+      <button type="button" onclick="window.confirmPhoto(true)" class="w-full py-3 rounded-full bg-[#30D158] text-black font-extrabold text-sm shadow-lg active:scale-95 transition">
         Simpan & Lanjut ke Form Laporan →
       </button>
     </div>
   </div>
 
-  <!-- iOS SETTINGS BOTTOM SHEET -->
-  <div id="settingsSheet" class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex-col justify-end">
-    <div class="ios-sheet-panel w-full max-w-lg mx-auto max-h-[90dvh] flex flex-col shadow-2xl">
-      <div class="ios-grabber shrink-0"></div>
+  <!-- BOTTOM SHEET PENGATURAN TEMPLATE, LOGO & SENSOR -->
+  <div id="settingsSheet" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex-col justify-end" onclick="if(event.target===this) window.closeSettings()">
+    <div class="bg-[#1C1C1E]/98 rounded-t-[28px] border-t border-white/15 w-full max-w-lg mx-auto max-h-[90dvh] flex flex-col shadow-2xl">
+      <div class="w-9 h-1.5 rounded-full bg-white/30 mx-auto my-2 shrink-0"></div>
 
       <div class="px-5 py-2.5 border-b border-white/10 flex items-center justify-between shrink-0">
         <div>
           <p class="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Konfigurasi Kamera</p>
-          <h3 class="text-[17px] font-extrabold text-white">Template, Logo & Watermark</h3>
+          <h3 class="text-[17px] font-extrabold text-white">Template, Logo & Sensor</h3>
         </div>
-        <button onclick="window.closeSettings()" class="ios-pill-btn !w-8 !h-8">
+        <button type="button" onclick="window.closeSettings()" class="ios-pill-btn !w-8 !h-8">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -361,71 +349,63 @@
           <canvas id="templatePreviewCanvas" class="w-full rounded-xl" style="aspect-ratio: 4/5;"></canvas>
         </div>
 
-        <!-- Pilih Desain -->
+        <!-- Desain Template -->
         <div>
-          <p class="text-[11px] font-bold text-[#98989D] uppercase tracking-wider mb-2 px-1">Pilih Desain Template</p>
+          <p class="text-[11px] font-bold text-[#98989D] uppercase tracking-wider mb-2 px-1">Pilih Gaya Template</p>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="themeGrid"></div>
         </div>
 
         <!-- Slot Ganti Logo Utama & Logo Kecil -->
         <div>
           <div class="flex items-center justify-between mb-2 px-1">
-            <p class="text-[11px] font-bold text-[#98989D] uppercase tracking-wider">Ganti Logo (Tersimpan)</p>
-            <button onclick="window.resetAllLogos()" class="text-[11px] font-bold text-amber-400 hover:underline">Reset Default</button>
+            <p class="text-[11px] font-bold text-[#98989D] uppercase tracking-wider">Ganti Logo (Tersimpan Permanen)</p>
+            <button type="button" onclick="window.resetAllLogos()" class="text-[11px] font-bold text-amber-400 hover:underline">Reset Default</button>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
-            <label class="ios-group p-3 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition">
+            <label class="bg-[#2C2C2E] border border-white/10 rounded-2xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition">
               <img id="thumbMainLogo" src="assets/img/logo-bbws.svg" alt="Logo Utama" class="w-10 h-10 rounded-lg object-contain bg-white/10 p-1 shrink-0">
               <div class="min-w-0">
                 <p class="text-xs font-bold text-white truncate">Logo Utama</p>
-                <p class="text-[10px] text-[#98989D] truncate">Pilih file gambar</p>
+                <p class="text-[10px] text-[#98989D] truncate">Klik untuk ganti</p>
               </div>
               <input type="file" id="fileMainLogo" accept="image/*" class="hidden">
             </label>
 
-            <label class="ios-group p-3 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition">
+            <label class="bg-[#2C2C2E] border border-white/10 rounded-2xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition">
               <img id="thumbSmallLogo" src="assets/img/logo-bbws.svg" alt="Logo Kecil" class="w-10 h-10 rounded-lg object-contain bg-white/10 p-1 shrink-0">
               <div class="min-w-0">
                 <p class="text-xs font-bold text-white truncate">Logo Kecil</p>
-                <p class="text-[10px] text-[#98989D] truncate">Icon di footer teks</p>
+                <p class="text-[10px] text-[#98989D] truncate">Icon di footer</p>
               </div>
               <input type="file" id="fileSmallLogo" accept="image/*" class="hidden">
             </label>
           </div>
         </div>
 
+        <!-- Mode Orientasi & Kalibrasi Sensor -->
+        <div>
+          <div class="flex items-center justify-between mb-2 px-1">
+            <p class="text-[11px] font-bold text-[#98989D] uppercase tracking-wider">Orientasi Sensor HP</p>
+            <button type="button" onclick="window.requestMotionPermission()" class="text-[11px] font-bold text-emerald-400 hover:underline">Kalibrasi Sensor</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="window.setOrientationMode('auto')" id="oriMode-auto" class="py-2 rounded-xl bg-amber-400 text-black text-xs font-bold">Auto Sensor</button>
+            <button type="button" onclick="window.setOrientationMode('portrait')" id="oriMode-portrait" class="py-2 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/10">Kunci Potret</button>
+            <button type="button" onclick="window.setOrientationMode('landscape')" id="oriMode-landscape" class="py-2 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/10">Kunci Lanskap</button>
+          </div>
+        </div>
+
         <!-- Elemen Watermark -->
         <div>
           <p class="text-[11px] font-bold text-[#98989D] uppercase tracking-wider mb-2 px-1">Elemen Watermark</p>
-          <div class="ios-group">
-            <div class="toggle-row">
-              <label for="tglLogo">Logo Utama</label>
-              <input type="checkbox" id="tglLogo" checked onchange="window.toggleElem('logo', this.checked)" class="accent-amber-400 w-5 h-5">
-            </div>
-            <div class="toggle-row" id="rowTime">
-              <label id="lblTime" for="tglTime">Waktu & Tanggal</label>
-              <input type="checkbox" id="tglTime" checked onchange="window.toggleElem('showTime', this.checked)" class="accent-amber-400 w-5 h-5">
-            </div>
-            <div class="toggle-row">
-              <label for="tglAddr">Alamat GPS</label>
-              <input type="checkbox" id="tglAddr" checked onchange="window.toggleElem('showAddr', this.checked)" class="accent-amber-400 w-5 h-5">
-            </div>
-            <div class="toggle-row" id="rowCoords">
-              <label id="lblCoords" for="tglCoords">Koordinat</label>
-              <input type="checkbox" id="tglCoords" checked onchange="window.toggleElem('showCoords', this.checked)" class="accent-amber-400 w-5 h-5">
-            </div>
-            <div class="toggle-row">
-              <label for="tglCompass">Arah Kompas</label>
-              <input type="checkbox" id="tglCompass" onchange="window.toggleElem('showCompass', this.checked)" class="accent-amber-400 w-5 h-5">
-            </div>
-            <div class="toggle-row">
-              <label for="tglNote">Catatan Khusus</label>
-              <input type="checkbox" id="tglNote" onchange="window.toggleElem('showNote', this.checked)" class="accent-amber-400 w-5 h-5">
-            </div>
-            <div class="toggle-row">
-              <label for="tglSmallLogo">Logo Kecil di Footer</label>
-              <input type="checkbox" id="tglSmallLogo" onchange="window.toggleElem('showSmallLogo', this.checked)" class="accent-amber-400 w-5 h-5">
-            </div>
+          <div class="bg-[#2C2C2E] rounded-2xl border border-white/10 divide-y divide-white/10 text-xs">
+            <label class="flex justify-between items-center px-3.5 py-2.5"><span>Logo Utama</span><input type="checkbox" id="tglLogo" checked onchange="window.toggleElem('logo', this.checked)" class="accent-amber-400 w-5 h-5"></label>
+            <label class="flex justify-between items-center px-3.5 py-2.5"><span id="lblTime">Waktu & Tanggal</span><input type="checkbox" id="tglTime" checked onchange="window.toggleElem('showTime', this.checked)" class="accent-amber-400 w-5 h-5"></label>
+            <label class="flex justify-between items-center px-3.5 py-2.5"><span>Alamat GPS</span><input type="checkbox" id="tglAddr" checked onchange="window.toggleElem('showAddr', this.checked)" class="accent-amber-400 w-5 h-5"></label>
+            <label class="flex justify-between items-center px-3.5 py-2.5"><span id="lblCoords">Koordinat</span><input type="checkbox" id="tglCoords" checked onchange="window.toggleElem('showCoords', this.checked)" class="accent-amber-400 w-5 h-5"></label>
+            <label class="flex justify-between items-center px-3.5 py-2.5"><span>Arah Kompas</span><input type="checkbox" id="tglCompass" onchange="window.toggleElem('showCompass', this.checked)" class="accent-amber-400 w-5 h-5"></label>
+            <label class="flex justify-between items-center px-3.5 py-2.5"><span>Catatan Khusus</span><input type="checkbox" id="tglNote" onchange="window.toggleElem('showNote', this.checked)" class="accent-amber-400 w-5 h-5"></label>
+            <label class="flex justify-between items-center px-3.5 py-2.5"><span>Logo Kecil di Footer</span><input type="checkbox" id="tglSmallLogo" onchange="window.toggleElem('showSmallLogo', this.checked)" class="accent-amber-400 w-5 h-5"></label>
           </div>
         </div>
 
@@ -434,50 +414,39 @@
           <input type="text" id="inpNote" placeholder="Ketik catatan kondisi saluran / lapangan..." class="w-full bg-[#2C2C2E] border border-white/15 rounded-xl px-3.5 py-2.5 text-white text-sm focus:outline-none focus:border-amber-400" oninput="window.setNote(this.value)">
         </div>
 
-        <!-- Posisi, Ukuran & Opasitas Logo -->
+        <!-- Posisi & Ukuran Logo Utama -->
         <div>
           <p class="text-[11px] font-bold text-[#98989D] uppercase tracking-wider mb-2 px-1">Posisi & Ukuran Logo Utama</p>
           <div class="grid grid-cols-4 gap-1.5 mb-3">
-            <button onclick="window.setLogoPos('top-left')" id="pos-top-left" class="py-2 rounded-xl bg-white/10 text-[11px] font-bold border border-white/10">Kiri Atas</button>
-            <button onclick="window.setLogoPos('top-right')" id="pos-top-right" class="py-2 rounded-xl bg-amber-400 text-black text-[11px] font-bold">Kanan Atas</button>
-            <button onclick="window.setLogoPos('bottom-left')" id="pos-bottom-left" class="py-2 rounded-xl bg-white/10 text-[11px] font-bold border border-white/10">Kiri Bawah</button>
-            <button onclick="window.setLogoPos('bottom-right')" id="pos-bottom-right" class="py-2 rounded-xl bg-white/10 text-[11px] font-bold border border-white/10">Kanan Bawah</button>
+            <button type="button" onclick="window.setLogoPos('top-left')" id="pos-top-left" class="py-2 rounded-xl bg-white/10 text-[11px] font-bold border border-white/10">Kiri Atas</button>
+            <button type="button" onclick="window.setLogoPos('top-right')" id="pos-top-right" class="py-2 rounded-xl bg-amber-400 text-black text-[11px] font-bold">Kanan Atas</button>
+            <button type="button" onclick="window.setLogoPos('bottom-left')" id="pos-bottom-left" class="py-2 rounded-xl bg-white/10 text-[11px] font-bold border border-white/10">Kiri Bawah</button>
+            <button type="button" onclick="window.setLogoPos('bottom-right')" id="pos-bottom-right" class="py-2 rounded-xl bg-white/10 text-[11px] font-bold border border-white/10">Kanan Bawah</button>
           </div>
-          <div class="ios-group p-3.5 space-y-3">
+          <div class="bg-[#2C2C2E] rounded-2xl border border-white/10 p-3.5 space-y-3">
             <div>
-              <div class="flex justify-between text-xs text-[#98989D] mb-1">
-                <span>Ukuran Logo</span>
-                <span id="lblLogoSize">64px</span>
-              </div>
+              <div class="flex justify-between text-xs text-[#98989D] mb-1"><span>Ukuran Logo</span><span id="lblLogoSize">64px</span></div>
               <input type="range" id="rngLogoSize" min="32" max="128" value="64" oninput="window.setLogoSize(this.value)" class="w-full accent-amber-400">
             </div>
             <div>
-              <div class="flex justify-between text-xs text-[#98989D] mb-1">
-                <span>Transparansi</span>
-                <span id="lblLogoOpacity">100%</span>
-              </div>
+              <div class="flex justify-between text-xs text-[#98989D] mb-1"><span>Transparansi</span><span id="lblLogoOpacity">100%</span></div>
               <input type="range" id="rngLogoOpacity" min="15" max="100" value="100" oninput="window.setLogoOpacity(this.value)" class="w-full accent-amber-400">
             </div>
           </div>
         </div>
 
-        <!-- Target Progres -->
-        <div>
-          <p class="text-[11px] font-bold text-[#98989D] uppercase tracking-wider mb-2 px-1">Progres Aktif</p>
-          <div class="grid grid-cols-3 gap-2">
-            <button onclick="window.setMode('0')" id="sBtnMode0" class="py-2.5 rounded-xl bg-amber-400 text-black text-xs font-bold">0% Awal</button>
-            <button onclick="window.setMode('50')" id="sBtnMode50" class="py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/10">50% Proses</button>
-            <button onclick="window.setMode('100')" id="sBtnMode100" class="py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/10">100% Selesai</button>
-          </div>
-        </div>
-
-        <button onclick="window.closeSettings()" class="w-full py-3.5 rounded-full bg-amber-400 text-black font-extrabold text-sm shadow-lg active:scale-95 transition">
+        <button type="button" onclick="window.closeSettings()" class="w-full py-3.5 rounded-full bg-amber-400 text-black font-extrabold text-sm shadow-lg active:scale-95 transition">
           Terapkan Pengaturan
         </button>
       </div>
     </div>
   </div>
 
+  <div id="countdownOverlay" class="hidden fixed inset-0 z-40 items-center justify-center pointer-events-none">
+    <div id="countdownText" class="text-8xl font-black text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.85)]">3</div>
+  </div>
+  <div id="flashEffect"></div>
+  <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[75] bg-slate-900/95 border border-slate-700 text-white px-4 py-2 rounded-full shadow-2xl text-xs font-semibold"></div>
   <canvas id="photoCanvas" class="hidden"></canvas>
 
   <script type="module">
@@ -506,7 +475,6 @@
       getCompassDirection
     } from './assets/js/camera-watermark.js';
 
-    const ORIENT_CYCLE = ['portrait', 'landscape-ccw', 'landscape-cw', 'upside-down'];
     const ORIENT_LABELS = {
       'portrait': 'Portrait',
       'landscape-ccw': 'Landscape Kiri',
@@ -514,22 +482,45 @@
       'upside-down': 'Terbalik'
     };
 
+    const LPF_ALPHA = 0.15;
+    let orientationMode = 'auto'; // 'auto' | 'portrait' | 'landscape'
+    const sensorState = {
+      rawGx: 0, rawGy: 9.8,
+      filteredGx: 0, filteredGy: 9.8,
+      running: false,
+      rafId: null
+    };
+
     let currentMode = '0';
     let userProfile = null;
     let activeTask = null;
-    let currentLat = -8.44;
-    let currentLng = 114.19;
+    let currentLat = -8.443026;
+    let currentLng = 114.194000;
     let currentAddress = 'Mendeteksi lokasi GPS...';
-    let latestCapturedBase64 = null;
-    let videoTrack = null;
-    let flashOn = false;
-    let facingMode = 'environment';
     let currentCompassHeading = 0;
-    let manualOrientIndex = null;
+    let latestCapturedBase64 = null;
+
+    let videoStream = null;
+    let facingMode = 'environment';
+    let flashMode = 'off'; // 'off' | 'on' | 'auto'
+    let zoomLevel = 1.0;
+    let timerSeconds = 0;
+    let gridEnabled = false;
+    let waterpasEnabled = false;
+    let countdownTimer = null;
 
     const haptic = (ms = 10) => {
       try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
     };
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.innerText = msg;
+      box.classList.remove('hidden');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
 
     function compressUploadedLogo(file, maxSize = 256) {
       return new Promise((resolve, reject) => {
@@ -543,8 +534,7 @@
             const cvs = document.createElement('canvas');
             cvs.width = w;
             cvs.height = h;
-            const ctx = cvs.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
+            cvs.getContext('2d').drawImage(img, 0, 0, w, h);
             resolve(cvs.toDataURL('image/png'));
           };
           img.onerror = reject;
@@ -555,6 +545,131 @@
       });
     }
 
+    // --- AUTO-ROTASI SENSOR GRAVITASI (LPF) + VIEWPORT ---
+    function getScreenAngle() {
+      if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
+      if (typeof window.orientation === 'number') return window.orientation;
+      return window.innerWidth > window.innerHeight ? 90 : 0;
+    }
+
+    function applyPhysicalOrientation(orient) {
+      if (watermarkState.orientation === orient && document.body.getAttribute('data-phys-orient')) return;
+      watermarkState.orientation = orient;
+      const viewportIsPortrait = window.innerHeight >= window.innerWidth;
+      const cssOrient = viewportIsPortrait ? orient : 'portrait';
+      document.body.setAttribute('data-phys-orient', cssOrient);
+
+      const label = ORIENT_LABELS[orient] || orient;
+      document.getElementById('orientBadge').innerText = label;
+      document.getElementById('previewOrientLabel').innerText = label;
+      updateLiveLogoPosition();
+      refreshLivePreview();
+    }
+
+    function detectViewportFallback() {
+      if (orientationMode !== 'auto') {
+        applyPhysicalOrientation(orientationMode === 'landscape' ? 'landscape-ccw' : 'portrait');
+        return;
+      }
+      if (window.innerWidth > window.innerHeight) {
+        const angle = getScreenAngle();
+        applyPhysicalOrientation((angle === 270 || angle === -90) ? 'landscape-cw' : 'landscape-ccw');
+      } else {
+        applyPhysicalOrientation(watermarkState.orientation || 'portrait');
+      }
+    }
+
+    function onDeviceMotion(e) {
+      const g = e.accelerationIncludingGravity;
+      if (!g || typeof g.x !== 'number' || typeof g.y !== 'number') return;
+      sensorState.rawGx = g.x;
+      sensorState.rawGy = g.y;
+    }
+
+    function sensorLoop() {
+      if (!sensorState.running) return;
+      sensorState.filteredGx = LPF_ALPHA * sensorState.rawGx + (1 - LPF_ALPHA) * sensorState.filteredGx;
+      sensorState.filteredGy = LPF_ALPHA * sensorState.rawGy + (1 - LPF_ALPHA) * sensorState.filteredGy;
+
+      const gx = sensorState.filteredGx;
+      const gy = sensorState.filteredGy;
+      const isViewportLandscape = window.innerWidth > window.innerHeight;
+
+      if (orientationMode === 'auto') {
+        if (isViewportLandscape) {
+          const angle = getScreenAngle();
+          applyPhysicalOrientation((angle === 270 || angle === -90) ? 'landscape-cw' : 'landscape-ccw');
+        } else if (Math.abs(gx) > Math.abs(gy) * 1.35 && Math.abs(gx) > 4.5) {
+          applyPhysicalOrientation(gx > 0 ? 'landscape-ccw' : 'landscape-cw');
+        } else if (gy < -7.5 && Math.abs(gy) > Math.abs(gx) * 1.4) {
+          applyPhysicalOrientation('upside-down');
+        } else if (gy > 4.5 && Math.abs(gy) > Math.abs(gx) * 1.35) {
+          applyPhysicalOrientation('portrait');
+        }
+      }
+
+      if (waterpasEnabled) {
+        let deg = (Math.atan2(gx, gy) * 180) / Math.PI;
+        if (isViewportLandscape) {
+          const scrAngle = getScreenAngle();
+          deg = (scrAngle === 270 || scrAngle === -90) ? deg + 90 : deg - 90;
+        } else if (Math.abs(gx) > Math.abs(gy)) {
+          deg = gx > 0 ? deg - 90 : deg + 90;
+        }
+        if (deg > 180) deg -= 360;
+        if (deg < -180) deg += 360;
+
+        const clamped = Math.max(-45, Math.min(45, deg));
+        const bubble = document.getElementById('waterpasBubble');
+        const bar = document.getElementById('waterpasBar');
+        const degText = document.getElementById('waterpasDegText');
+        if (bubble && bar && degText) {
+          bubble.style.transform = `translate3d(${((clamped / 45) * 48).toFixed(1)}px, 0, 0)`;
+          bar.style.transform = `translate3d(0, 0, 0) rotate(${(-clamped).toFixed(1)}deg)`;
+          degText.innerText = `${Math.abs(clamped).toFixed(1)}°`;
+        }
+      }
+
+      sensorState.rafId = requestAnimationFrame(sensorLoop);
+    }
+
+    function startSensorSystem() {
+      window.removeEventListener('devicemotion', onDeviceMotion);
+      window.addEventListener('devicemotion', onDeviceMotion, { passive: true });
+      if (!sensorState.running) {
+        sensorState.running = true;
+        sensorState.rafId = requestAnimationFrame(sensorLoop);
+      }
+    }
+
+    window.setOrientationMode = function(mode) {
+      orientationMode = mode;
+      ['auto', 'portrait', 'landscape'].forEach((m) => {
+        const btn = document.getElementById('oriMode-' + m);
+        if (btn) {
+          btn.className = m === mode
+            ? 'py-2 rounded-xl bg-amber-400 text-black text-xs font-bold'
+            : 'py-2 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/10';
+        }
+      });
+      detectViewportFallback();
+    };
+
+    window.requestMotionPermission = async function() {
+      try {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          const res = await DeviceMotionEvent.requestPermission();
+          if (res !== 'granted') return showToast('Izin sensor ditolak perangkat.');
+        }
+        startSensorSystem();
+        showToast('Sensor rotasi HP dikalibrasi!');
+      } catch (_) {
+        startSensorSystem();
+        showToast('Sensor rotasi aktif.');
+      }
+    };
+
+    // --- INIT UTAMA ---
     (async function init() {
       loadWatermarkState();
       if (window.lucide) lucide.createIcons();
@@ -568,13 +683,12 @@
       const session = await checkSession();
       if (session?.profile) {
         userProfile = session.profile;
-        document.getElementById('wmId').innerText = userProfile.id_petugas || userProfile.id_pegawai || 'PETUGAS';
+        document.getElementById('wmId').innerText = userProfile.id_petugas || userProfile.id_pegawai || 'OPI-SP-1';
       }
 
       activeTask = await getActiveTaskContext();
       if (activeTask?.judul || activeTask?.nama_saluran) {
-        const labelTask = activeTask.judul || activeTask.nama_saluran;
-        document.getElementById('taskContextPill').firstChild.textContent = `${labelTask} • `;
+        document.getElementById('taskContextLabel').innerText = activeTask.judul || activeTask.nama_saluran;
       }
       if (activeTask?.progres && ['0', '50', '100'].includes(String(activeTask.progres))) {
         currentMode = String(activeTask.progres);
@@ -587,6 +701,15 @@
       syncControlsFromState();
       window.setMode(currentMode);
 
+      detectViewportFallback();
+      startSensorSystem();
+      window.addEventListener('resize', detectViewportFallback);
+      window.addEventListener('orientationchange', detectViewportFallback);
+      screen.orientation?.addEventListener?.('change', detectViewportFallback);
+
+      window.addEventListener('deviceorientationabsolute', onCompass, true);
+      window.addEventListener('deviceorientation', onCompass, true);
+
       updateLiveTime();
       setInterval(() => {
         updateLiveTime();
@@ -595,25 +718,30 @@
       updateLiveDate();
       setInterval(updateLiveDate, 60000);
 
-      document.getElementById('shutterBtn').onclick = () => { haptic(14); takePhoto(); };
-      document.getElementById('btnOpenSettings').onclick = () => { haptic(10); openSettings(); };
-      document.getElementById('btnFlash').onclick = () => { haptic(10); toggleFlash(); };
+      document.getElementById('shutterBtn').onclick = () => { haptic(14); triggerCapture(); };
+      document.getElementById('btnOpenSettings').onclick = () => { haptic(10); window.openSettings(); };
+      document.getElementById('btnFlash').onclick = () => { haptic(10); cycleFlashMode(); };
       document.getElementById('btnSwitchCam').onclick = () => { haptic(12); switchCamera(); };
-      document.getElementById('btnRotateManual').onclick = () => { haptic(10); cycleOrientationManual(); };
-      document.getElementById('btnBack').onclick = () => {
-        haptic(10);
-        window.location.href = activeTask?.returnUrl || 'home.html';
+      document.getElementById('btnTimer').onclick = () => { haptic(8); cycleTimer(); };
+      document.getElementById('btnZoom').onclick = () => { haptic(8); cycleZoom(); };
+      document.getElementById('btnGrid').onclick = () => {
+        haptic(8);
+        gridEnabled = !gridEnabled;
+        document.getElementById('gridOverlay').classList.toggle('hidden', !gridEnabled);
+        showToast(gridEnabled ? 'Grid bantu aktif' : 'Grid bantu mati');
       };
-      document.getElementById('btnToTugas').onclick = () => {
-        haptic(10);
-        window.location.href = 'tugas.html';
+      document.getElementById('btnWaterpas').onclick = () => {
+        haptic(8);
+        waterpasEnabled = !waterpasEnabled;
+        document.getElementById('waterpasWrapper').classList.toggle('hidden', !waterpasEnabled);
+        showToast(waterpasEnabled ? 'Waterpas aktif' : 'Waterpas mati');
       };
-      document.getElementById('btnToLaporan').onclick = () => {
-        haptic(10);
-        window.location.href = 'laporan.html';
-      };
+      document.getElementById('btnGps').onclick = () => { haptic(10); updateLocation(true); };
+      document.getElementById('btnBack').onclick = () => { window.location.href = activeTask?.returnUrl || 'home.html'; };
+      document.getElementById('btnToTugas').onclick = () => { window.location.href = 'tugas.html'; };
+      document.getElementById('btnToLaporan').onclick = () => { window.location.href = 'laporan.html'; };
 
-      // Listener Ganti Logo Utama & Logo Kecil
+      // Slot Unggah Logo Utama & Logo Kecil
       document.getElementById('fileMainLogo').addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -622,9 +750,10 @@
           setCustomMainLogo(dataUrl, () => {
             syncLogoDom();
             refreshLivePreview();
+            showToast('Logo utama disimpan!');
           });
         } catch (_) {
-          alert('Gagal memuat logo utama.');
+          showToast('Gagal memuat logo utama.');
         } finally {
           e.target.value = '';
         }
@@ -640,160 +769,101 @@
             syncLogoDom();
             syncLiveWatermarkContent();
             refreshLivePreview();
+            showToast('Logo kecil disimpan!');
           });
         } catch (_) {
-          alert('Gagal memuat logo kecil.');
+          showToast('Gagal memuat logo kecil.');
         } finally {
           e.target.value = '';
         }
       });
-
-      // Sensor Rotasi (Screen Orientation + Resize + Accelerometer Gravity)
-      handleOrientation();
-      window.addEventListener('resize', debouncedOrientation);
-      window.addEventListener('orientationchange', debouncedOrientation);
-      if (window.screen?.orientation) {
-        screen.orientation.addEventListener('change', debouncedOrientation);
-      }
-
-      const onGravity = (e) => {
-        if (manualOrientIndex !== null) return;
-        const g = e.accelerationIncludingGravity;
-        if (!g || typeof g.x !== 'number' || typeof g.y !== 'number') return;
-        const absX = Math.abs(g.x);
-        const absY = Math.abs(g.y);
-        if (absX > 6.5 && absX > absY * 1.35) {
-          applyOrientation(g.x > 0 ? 'landscape-cw' : 'landscape-ccw');
-        } else if (absY > 6.5 && absY > absX * 1.35) {
-          applyOrientation(g.y < 0 ? 'portrait' : 'upside-down');
-        }
-      };
-      window.addEventListener('devicemotion', onGravity, true);
-
-      // Sensor Kompas
-      const onCompass = (e) => {
-        const heading = typeof e.webkitCompassHeading === 'number'
-          ? e.webkitCompassHeading
-          : (e.alpha !== null ? (360 - e.alpha) % 360 : null);
-        if (heading !== null && !Number.isNaN(heading)) {
-          currentCompassHeading = Math.round(heading);
-          updateCoordsDom();
-          refreshLivePreview();
-        }
-      };
-      window.addEventListener('deviceorientationabsolute', onCompass, true);
-      window.addEventListener('deviceorientation', onCompass, true);
     })();
 
-    window.resetAllLogos = function() {
-      haptic(10);
-      resetLogosToDefault(() => {
-        syncLogoDom();
-        syncLiveWatermarkContent();
-        refreshLivePreview();
-      });
-    };
-
-    function debouncedOrientation() {
-      manualOrientIndex = null;
-      setTimeout(handleOrientation, 80);
-    }
-
-    function applyOrientation(orient) {
-      if (watermarkState.orientation === orient) return;
-      watermarkState.orientation = orient;
-      document.body.setAttribute('data-orient', orient);
-      const label = ORIENT_LABELS[orient] || orient;
-      const badge = document.getElementById('orientBadge');
-      const prevLbl = document.getElementById('previewOrientLabel');
-      if (badge) badge.innerText = label;
-      if (prevLbl) prevLbl.innerText = label;
-      refreshLivePreview();
-    }
-
-    function handleOrientation() {
-      if (manualOrientIndex !== null) {
-        applyOrientation(ORIENT_CYCLE[manualOrientIndex]);
-        return;
+    function onCompass(e) {
+      const heading = typeof e.webkitCompassHeading === 'number'
+        ? e.webkitCompassHeading
+        : (e.alpha !== null ? (360 - e.alpha) % 360 : null);
+      if (heading !== null && !Number.isNaN(heading)) {
+        currentCompassHeading = Math.round(heading);
+        updateCoordsDom();
       }
-
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      let orient = 'portrait';
-
-      const angle = window.screen?.orientation?.angle ?? window.orientation;
-      if (typeof angle === 'number') {
-        if (angle === 90) orient = 'landscape-ccw';
-        else if (angle === 270 || angle === -90) orient = 'landscape-cw';
-        else if (angle === 180) orient = 'upside-down';
-        else orient = 'portrait';
-      } else {
-        orient = w > h ? 'landscape-ccw' : 'portrait';
-      }
-
-      applyOrientation(orient);
-    }
-
-    function cycleOrientationManual() {
-      const currIdx = ORIENT_CYCLE.indexOf(watermarkState.orientation);
-      manualOrientIndex = (currIdx + 1) % ORIENT_CYCLE.length;
-      applyOrientation(ORIENT_CYCLE[manualOrientIndex]);
     }
 
     async function initCamera() {
       try {
-        if (videoTrack) videoTrack.stop();
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: facingMode,
-            width: { ideal: 1920 },
-            height: { ideal: 1080 }
-          },
+        if (videoStream) videoStream.getTracks().forEach((t) => t.stop());
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false
         });
         const videoEl = document.getElementById('cameraStream');
-        videoEl.srcObject = stream;
-        document.body.classList.toggle('front-cam', facingMode === 'user');
-
-        videoTrack = stream.getVideoTracks()[0];
-        const caps = videoTrack.getCapabilities?.();
-        const flashBtn = document.getElementById('btnFlash');
-        if (!caps?.torch) {
-          flashBtn.style.display = 'none';
-          flashOn = false;
-        } else {
-          flashBtn.style.display = 'flex';
-        }
+        videoEl.srcObject = videoStream;
+        applyVideoTransform();
+        await applyTorch(flashMode === 'on');
       } catch (err) {
-        alert('Kamera Error: ' + err.message);
+        showToast('Kamera Error: ' + err.message);
       }
+    }
+
+    function applyVideoTransform() {
+      const videoEl = document.getElementById('cameraStream');
+      if (!videoEl) return;
+      const mirrorPrefix = facingMode === 'user' ? 'scaleX(-1) ' : '';
+      videoEl.style.transform = `translate3d(0, 0, 0) ${mirrorPrefix}scale(${zoomLevel})`;
     }
 
     async function switchCamera() {
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      flashOn = false;
-      document.getElementById('btnFlash').innerHTML = '<i data-lucide="zap-off" class="w-4 h-4"></i>';
+      flashMode = 'off';
+      updateFlashUI();
       await initCamera();
-      handleOrientation();
-      if (window.lucide) lucide.createIcons();
     }
 
-    async function toggleFlash() {
-      if (!videoTrack) return;
+    async function applyTorch(enable) {
+      if (!videoStream) return false;
+      const track = videoStream.getVideoTracks()[0];
+      if (!track?.getCapabilities?.()?.torch) return false;
       try {
-        flashOn = !flashOn;
-        await videoTrack.applyConstraints({ advanced: [{ torch: flashOn }] });
-        document.getElementById('btnFlash').innerHTML = flashOn
-          ? '<i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>'
-          : '<i data-lucide="zap-off" class="w-4 h-4"></i>';
-        if (window.lucide) lucide.createIcons();
-      } catch (err) {
-        alert('Gagal menyalakan flash: ' + err.message);
+        await track.applyConstraints({ advanced: [{ torch: Boolean(enable) }] });
+        return true;
+      } catch (_) {
+        return false;
       }
     }
 
-    function updateLocation() {
+    function updateFlashUI() {
+      const btn = document.getElementById('btnFlash');
+      const badge = document.getElementById('flashBadgeText');
+      if (flashMode === 'on') {
+        btn.innerHTML = '<i data-lucide="zap" class="w-4 h-4 text-amber-400 orient-icon"></i><span id="flashBadgeText" class="absolute -bottom-1 right-0 px-1 rounded bg-amber-400 text-slate-950 text-[8px] font-black">ON</span>';
+      } else if (flashMode === 'auto') {
+        btn.innerHTML = '<i data-lucide="zap" class="w-4 h-4 text-sky-300 orient-icon"></i><span id="flashBadgeText" class="absolute -bottom-1 right-0 px-1 rounded bg-sky-400 text-slate-950 text-[8px] font-black">A</span>';
+      } else {
+        btn.innerHTML = '<i data-lucide="zap-off" class="w-4 h-4 orient-icon"></i><span id="flashBadgeText" class="hidden"></span>';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function cycleFlashMode() {
+      flashMode = flashMode === 'off' ? 'on' : (flashMode === 'on' ? 'auto' : 'off');
+      updateFlashUI();
+      await applyTorch(flashMode === 'on');
+    }
+
+    function cycleZoom() {
+      zoomLevel = zoomLevel === 1.0 ? 1.5 : (zoomLevel === 1.5 ? 2.0 : 1.0);
+      document.getElementById('zoomLabel').innerText = zoomLevel.toFixed(1) + 'x';
+      applyVideoTransform();
+    }
+
+    function cycleTimer() {
+      timerSeconds = timerSeconds === 0 ? 3 : (timerSeconds === 3 ? 5 : 0);
+      document.getElementById('timerLabel').innerText = timerSeconds + 's';
+    }
+
+    function updateLocation(manual = false) {
       if (!navigator.geolocation) return;
+      if (manual) showToast('Memperbarui koordinat GPS...');
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           currentLat = pos.coords.latitude;
@@ -811,8 +881,8 @@
             currentAddress = d.display_name || `${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}`;
             document.getElementById('wmAddress').innerText = currentAddress;
             refreshLivePreview();
-          } catch {
-            currentAddress = `Koordinat ${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}`;
+          } catch (_) {
+            currentAddress = `${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}`;
             document.getElementById('wmAddress').innerText = currentAddress;
           } finally {
             clearTimeout(timer);
@@ -843,10 +913,7 @@
 
     function updateLiveDate() {
       document.getElementById('wmDate').innerText = new Date().toLocaleDateString('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
       });
     }
 
@@ -865,10 +932,7 @@
 
         btn.appendChild(thumbCanvas);
         btn.appendChild(label);
-        btn.onclick = () => {
-          haptic(8);
-          window.setTheme(id);
-        };
+        btn.onclick = () => { haptic(8); window.setTheme(id); };
         grid.appendChild(btn);
       });
     }
@@ -899,8 +963,8 @@
     function syncLiveWatermarkContent() {
       const tpl = WATERMARK_TEMPLATES[watermarkState.theme] || WATERMARK_TEMPLATES[1];
       const els = watermarkState.elements;
-      const box = document.getElementById('liveWmBox');
-      box.className = `live-wm tpl-${tpl.key}`;
+      const card = document.getElementById('liveWmCard');
+      card.className = `live-wm-card tpl-${tpl.key}`;
 
       const kickerEl = document.getElementById('wmKicker');
       kickerEl.innerText = tpl.name.toUpperCase();
@@ -909,24 +973,23 @@
       const isHeroClockTpl = tpl.key === 'timemark' || tpl.key === 'glass' || tpl.key === 'minimal';
       const isHeroTitleTpl = tpl.key === 'tugas' || tpl.key === 'proyek' || tpl.key === 'patroli' || tpl.key === 'inspeksi';
 
-      const heroClockEl = document.getElementById('wmHeroClock');
-      heroClockEl.classList.toggle('hidden', !(isHeroClockTpl && els.showTime));
+      document.getElementById('wmHeroClock').classList.toggle('hidden', !(isHeroClockTpl && els.showTime));
 
       const heroTitleEl = document.getElementById('wmHeroTitle');
       const konteks = activeTask?.judul || activeTask?.nama_saluran || activeTask?.daerah_irigasi || '';
-      const defaultTitles = {
+      const defaults = {
         tugas: 'TUGAS LAPANGAN',
         proyek: 'PROYEK IRIGASI',
         patroli: 'PATROLI SALURAN',
         inspeksi: 'INSPEKSI LAPANGAN'
       };
-      heroTitleEl.innerText = konteks || defaultTitles[tpl.key] || tpl.name.toUpperCase();
+      heroTitleEl.innerText = konteks || defaults[tpl.key] || tpl.name.toUpperCase();
       heroTitleEl.classList.toggle('hidden', !isHeroTitleTpl);
 
       const subNameEl = document.getElementById('wmSubName');
-      const namaPetugas = userProfile?.nama || '';
-      subNameEl.innerText = namaPetugas;
-      subNameEl.classList.toggle('hidden', !namaPetugas);
+      const nama = userProfile?.nama || '';
+      subNameEl.innerText = nama;
+      subNameEl.classList.toggle('hidden', !nama);
 
       document.getElementById('wmTime').style.display = els.showTime ? 'inline-block' : 'none';
       document.getElementById('wmDate').style.display = els.showTime ? 'block' : 'none';
@@ -934,55 +997,81 @@
       document.getElementById('wmCoords').style.display = (els.showCoords || els.showCompass) ? 'block' : 'none';
 
       const smallLogoEl = document.getElementById('wmSmallLogoImg');
-      const smallSrc = watermarkState.smallLogo.customDataUrl || DEFAULT_LOGO_SRC;
-      smallLogoEl.src = smallSrc;
-      smallLogoEl.style.display = els.showSmallLogo ? 'inline-block' : 'none';
+      smallLogoEl.src = watermarkState.smallLogo.customDataUrl || DEFAULT_LOGO_SRC;
+      smallLogoEl.classList.toggle('hidden', !els.showSmallLogo);
 
       document.getElementById('wmFooterText').innerText = els.showSmallLogo
         ? 'Timemark BBWS menjamin keaslian waktu & GPS'
         : '✔ Timemark BBWS menjamin keaslian waktu & GPS';
     }
 
+    function updateLiveLogoPosition() {
+      const wrapper = document.getElementById('liveLogoWrapper');
+      const isLandscapeViewport = window.innerWidth > window.innerHeight;
+      const physOrient = watermarkState.orientation;
+      const pos = watermarkState.logo.position;
+
+      wrapper.style.display = watermarkState.logo.visible ? 'block' : 'none';
+      wrapper.className = 'fixed z-[20] pointer-events-none transition-all duration-300';
+
+      if (!isLandscapeViewport && physOrient === 'landscape-ccw') {
+        if (pos === 'top-right') wrapper.classList.add('bottom-36', 'left-4');
+        else if (pos === 'top-left') wrapper.classList.add('bottom-36', 'right-4');
+        else if (pos === 'bottom-left') wrapper.classList.add('top-20', 'left-4');
+        else wrapper.classList.add('top-20', 'right-4');
+      } else if (!isLandscapeViewport && physOrient === 'landscape-cw') {
+        if (pos === 'top-right') wrapper.classList.add('top-20', 'right-4');
+        else if (pos === 'top-left') wrapper.classList.add('top-20', 'left-4');
+        else if (pos === 'bottom-left') wrapper.classList.add('bottom-36', 'left-4');
+        else wrapper.classList.add('bottom-36', 'right-4');
+      } else if (!isLandscapeViewport && physOrient === 'upside-down') {
+        if (pos === 'top-right') wrapper.classList.add('bottom-36', 'left-4');
+        else if (pos === 'top-left') wrapper.classList.add('bottom-36', 'right-4');
+        else if (pos === 'bottom-left') wrapper.classList.add('top-20', 'right-4');
+        else wrapper.classList.add('top-20', 'left-4');
+      } else {
+        if (pos === 'top-left') wrapper.classList.add(isLandscapeViewport ? 'top-14' : 'top-20', 'left-4');
+        else if (pos === 'top-right') wrapper.classList.add(isLandscapeViewport ? 'top-14' : 'top-20', 'right-4');
+        else if (pos === 'bottom-left') wrapper.classList.add(isLandscapeViewport ? 'bottom-28' : 'bottom-36', 'left-4');
+        else wrapper.classList.add(isLandscapeViewport ? 'bottom-28' : 'bottom-36', 'right-14');
+      }
+    }
+
     function syncLogoDom() {
       const mainSrc = watermarkState.logo.customDataUrl || DEFAULT_LOGO_SRC;
       const smallSrc = watermarkState.smallLogo.customDataUrl || DEFAULT_LOGO_SRC;
 
-      const logoEl = document.getElementById('liveLogo');
-      logoEl.src = mainSrc;
-      logoEl.style.display = watermarkState.logo.visible ? 'block' : 'none';
-      logoEl.style.width = (watermarkState.logo.size / 64 * 56) + 'px';
-      logoEl.style.height = (watermarkState.logo.size / 64 * 56) + 'px';
-      logoEl.style.opacity = watermarkState.logo.opacity / 100;
+      const img = document.getElementById('liveLogoImg');
+      img.src = mainSrc;
+      img.style.width = watermarkState.logo.size + 'px';
+      img.style.height = watermarkState.logo.size + 'px';
+      img.style.opacity = String(watermarkState.logo.opacity / 100);
 
       document.getElementById('thumbMainLogo').src = mainSrc;
       document.getElementById('thumbSmallLogo').src = smallSrc;
       document.getElementById('wmSmallLogoImg').src = smallSrc;
+      updateLiveLogoPosition();
     }
 
-    async function refreshSavedSlotsBadge() {
-      try {
-        const photos = await getLocalPhotos();
-        const count = ['0', '50', '100'].filter((k) => !!photos[k]).length;
-        document.getElementById('savedSlotsCount').innerText = `${count}/3`;
-      } catch (_) {}
-    }
+    window.resetAllLogos = function() {
+      haptic(10);
+      resetLogosToDefault(() => {
+        syncLogoDom();
+        syncLiveWatermarkContent();
+        refreshLivePreview();
+        showToast('Logo dikembalikan ke default BBWS');
+      });
+    };
 
     window.setMode = function(mode) {
       currentMode = String(mode);
       document.getElementById('wmMode').innerText = currentMode + '%';
       ['0', '50', '100'].forEach((m) => {
-        const isActive = m === currentMode;
-        const topBtn = document.getElementById('btnMode' + m);
-        const sheetBtn = document.getElementById('sBtnMode' + m);
-        if (topBtn) {
-          topBtn.className = isActive
+        const btn = document.getElementById('btnMode' + m);
+        if (btn) {
+          btn.className = m === currentMode
             ? 'px-4 py-1.5 rounded-full font-bold text-xs bg-amber-400 text-black transition'
             : 'px-4 py-1.5 rounded-full font-bold text-xs text-white/80 hover:text-white transition';
-        }
-        if (sheetBtn) {
-          sheetBtn.className = isActive
-            ? 'py-2.5 rounded-xl bg-amber-400 text-black text-xs font-bold'
-            : 'py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/10';
         }
       });
       refreshLivePreview();
@@ -997,18 +1086,14 @@
       const isCoordsLocked = (tpl.locked || []).includes('showCoords');
 
       const tglTime = document.getElementById('tglTime');
-      const lblTime = document.getElementById('lblTime');
       tglTime.checked = watermarkState.elements.showTime;
       tglTime.disabled = isTimeLocked;
-      lblTime.innerText = isTimeLocked ? 'Waktu & Tanggal (Wajib)' : 'Waktu & Tanggal';
-      lblTime.classList.toggle('locked', isTimeLocked);
+      document.getElementById('lblTime').innerText = isTimeLocked ? 'Waktu & Tanggal (Wajib)' : 'Waktu & Tanggal';
 
       const tglCoords = document.getElementById('tglCoords');
-      const lblCoords = document.getElementById('lblCoords');
       tglCoords.checked = watermarkState.elements.showCoords;
       tglCoords.disabled = isCoordsLocked;
-      lblCoords.innerText = isCoordsLocked ? 'Koordinat (Wajib)' : 'Koordinat';
-      lblCoords.classList.toggle('locked', isCoordsLocked);
+      document.getElementById('lblCoords').innerText = isCoordsLocked ? 'Koordinat (Wajib)' : 'Koordinat';
 
       Object.keys(WATERMARK_TEMPLATES).forEach((t) => {
         document.getElementById('theme-' + t)?.classList.toggle('active', Number(t) === watermarkState.theme);
@@ -1020,11 +1105,9 @@
     };
 
     window.toggleElem = function(key, val) {
-      if (key === 'logo') {
-        watermarkState.logo.visible = !!val;
-      } else {
-        watermarkState.elements[key] = !!val;
-      }
+      if (key === 'logo') watermarkState.logo.visible = !!val;
+      else watermarkState.elements[key] = !!val;
+
       if (key === 'showNote') {
         document.getElementById('noteInputWrap').classList.toggle('hidden', !val);
       }
@@ -1037,16 +1120,15 @@
 
     window.setNote = function(val) {
       watermarkState.elements.noteText = val;
-      const noteEl = document.getElementById('wmNote');
-      noteEl.innerText = val ? 'Ket: ' + val : '';
-      noteEl.classList.toggle('hidden', !val || !watermarkState.elements.showNote);
+      const el = document.getElementById('wmNoteDisplay');
+      el.innerText = val ? 'Ket: ' + val : '';
+      el.classList.toggle('hidden', !val || !watermarkState.elements.showNote);
       saveWatermarkState();
       refreshLivePreview();
     };
 
     window.setLogoPos = function(pos) {
       watermarkState.logo.position = pos;
-      document.getElementById('liveLogo').className = `live-logo pos-${pos}`;
       ['top-left', 'top-right', 'bottom-left', 'bottom-right'].forEach((p) => {
         const btn = document.getElementById('pos-' + p);
         if (btn) {
@@ -1055,6 +1137,7 @@
             : 'py-2 rounded-xl bg-white/10 text-[11px] font-bold border border-white/10';
         }
       });
+      updateLiveLogoPosition();
       saveWatermarkState();
       refreshLivePreview();
     };
@@ -1076,16 +1159,22 @@
     };
 
     window.openSettings = function() {
-      document.getElementById('settingsSheet').classList.add('show');
+      const s = document.getElementById('settingsSheet');
+      s.classList.remove('hidden');
+      s.classList.add('flex');
       refreshLivePreview();
     };
 
     window.closeSettings = function() {
-      document.getElementById('settingsSheet').classList.remove('show');
+      const s = document.getElementById('settingsSheet');
+      s.classList.add('hidden');
+      s.classList.remove('flex');
     };
 
     window.closePreview = function() {
-      document.getElementById('previewModal').classList.remove('show');
+      const p = document.getElementById('previewModal');
+      p.classList.add('hidden');
+      p.classList.remove('flex');
       latestCapturedBase64 = null;
     };
 
@@ -1096,14 +1185,11 @@
         judul_tugas: activeTask?.judul || '',
         daerah_irigasi: activeTask?.daerah_irigasi || userProfile?.daerah_irigasi || '',
         nama_saluran: activeTask?.nama_saluran || '',
-        petugas_id: userProfile?.id_petugas || userProfile?.id_pegawai || 'PETUGAS',
+        petugas_id: userProfile?.id_petugas || userProfile?.id_pegawai || 'OPI-SP-1',
         petugas_nama: userProfile?.nama || '',
         time_label: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
         date_label: new Date().toLocaleDateString('id-ID', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric'
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
         }),
         address: currentAddress,
         coords: `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`,
@@ -1112,6 +1198,82 @@
         heading: currentCompassHeading,
         captured_at: new Date().toISOString()
       };
+    }
+
+    function triggerCapture() {
+      if (countdownTimer) return;
+      if (timerSeconds === 0) return takePhoto();
+
+      const overlay = document.getElementById('countdownOverlay');
+      const text = document.getElementById('countdownText');
+      let count = timerSeconds;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      text.innerText = count;
+
+      countdownTimer = setInterval(() => {
+        count -= 1;
+        if (count > 0) {
+          text.innerText = count;
+        } else {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+          takePhoto();
+        }
+      }, 1000);
+    }
+
+    async function takePhoto() {
+      try {
+        const video = document.getElementById('cameraStream');
+        if (!video.videoWidth || !video.videoHeight) {
+          return showToast('Kamera belum siap, tunggu sebentar.');
+        }
+
+        if (flashMode === 'auto') await applyTorch(true);
+
+        const flash = document.getElementById('flashEffect');
+        flash.classList.remove('flash-animate');
+        void flash.offsetWidth;
+        flash.classList.add('flash-animate');
+
+        const meta = buildWatermarkMeta();
+        const canvas = document.getElementById('photoCanvas');
+        latestCapturedBase64 = renderWatermark(
+          canvas,
+          video,
+          video.videoWidth,
+          video.videoHeight,
+          userProfile || {},
+          meta,
+          facingMode === 'user',
+          zoomLevel
+        );
+
+        if (flashMode === 'auto') setTimeout(() => applyTorch(false), 350);
+
+        document.getElementById('previewImage').src = latestCapturedBase64;
+        document.getElementById('previewBadge').innerText = currentMode + '%';
+        document.getElementById('previewOrientLabel').innerText =
+          ORIENT_LABELS[watermarkState.orientation] || watermarkState.orientation;
+
+        const p = document.getElementById('previewModal');
+        p.classList.remove('hidden');
+        p.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      } catch (e) {
+        showToast('Gagal mengambil foto: ' + e.message);
+      }
+    }
+
+    async function refreshSavedSlotsBadge() {
+      try {
+        const photos = await getLocalPhotos();
+        const count = ['0', '50', '100'].filter((k) => !!photos[k]).length;
+        document.getElementById('savedSlotsCount').innerText = `${count}/3`;
+      } catch (_) {}
     }
 
     window.confirmPhoto = async function(goToLaporan = false) {
@@ -1138,38 +1300,6 @@
       if (currentMode === '0') window.setMode('50');
       else if (currentMode === '50') window.setMode('100');
     };
-
-    function takePhoto() {
-      try {
-        const video = document.getElementById('cameraStream');
-        if (!video.videoWidth || !video.videoHeight) {
-          return alert('Kamera belum siap, tunggu sebentar.');
-        }
-
-        const meta = buildWatermarkMeta();
-        const canvas = document.getElementById('photoCanvas');
-        latestCapturedBase64 = renderWatermark(
-          canvas,
-          video,
-          video.videoWidth,
-          video.videoHeight,
-          userProfile || {},
-          meta,
-          facingMode === 'user'
-        );
-
-        if (!latestCapturedBase64) throw new Error('Render foto gagal');
-
-        document.getElementById('previewImage').src = latestCapturedBase64;
-        document.getElementById('previewBadge').innerText = currentMode + '%';
-        document.getElementById('previewOrientLabel').innerText =
-          ORIENT_LABELS[watermarkState.orientation] || watermarkState.orientation;
-        document.getElementById('previewModal').classList.add('show');
-        if (window.lucide) lucide.createIcons();
-      } catch (e) {
-        alert('Gagal mengambil foto: ' + e.message);
-      }
-    }
 
     function refreshLivePreview() {
       const cvs = document.getElementById('templatePreviewCanvas');
