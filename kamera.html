@@ -76,23 +76,23 @@
     /* 2. LANDSCAPE KIRI / landscape-ccw (Kiri Bawah Foto = Kiri Bawah Layar, membujur ke atas) */
     body[data-phys-orient="landscape-ccw"] .watermark {
       left: 14px;
-      bottom: 148px;
+      bottom: 168px;
       top: auto;
       right: auto;
-      max-width: min(330px, calc(100dvh - 230px));
+      max-width: min(310px, calc(100dvh - 260px));
       transform-origin: top left;
       transform: translate3d(0, 0, 0) rotate(90deg) translateY(-100%);
     }
 
     /* 3. LANDSCAPE KANAN / landscape-cw (Kiri Bawah Foto = Kanan Atas Layar, membujur ke bawah) */
     body[data-phys-orient="landscape-cw"] .watermark {
-      top: 78px;
-      right: 14px;
+      top: 84px;
+      right: 16px;
       bottom: auto;
       left: auto;
-      max-width: min(330px, calc(100dvh - 230px));
+      max-width: min(310px, calc(100dvh - 260px));
       transform-origin: top right;
-      transform: translate3d(0, 0, 0) rotate(-90deg) translateX(-100%);
+      transform: translate3d(0, 0, 0) rotate(-90deg) translateY(-100%);
     }
 
     /* 4. TERBALIK / upside-down (Kiri Bawah Foto = Kanan Atas Layar, menghadap ke bawah) */
@@ -1004,25 +1004,23 @@
       wrapper.className = 'fixed z-[20] pointer-events-none transition-all duration-300';
 
       if (!isLandscapeViewport && physOrient === 'landscape-ccw') {
-        // Landscape Kiri: Kanan Atas Foto = Kanan Atas Layar | Kiri Bawah Foto = Kiri Bawah Layar
-        if (pos === 'top-right') wrapper.classList.add('top-20', 'right-4');
+        // Sisi kiri di bawah: sudut kanan atas foto berada di kiri bawah layar (di atas bar 0%/50%/100%)
+        if (pos === 'top-right') wrapper.classList.add('bottom-36', 'left-4');
         else if (pos === 'top-left') wrapper.classList.add('bottom-36', 'right-4');
-        else if (pos === 'bottom-left') wrapper.classList.add('bottom-36', 'left-4');
+        else if (pos === 'bottom-left') wrapper.classList.add('top-20', 'right-4');
         else wrapper.classList.add('top-20', 'left-4');
       } else if (!isLandscapeViewport && physOrient === 'landscape-cw') {
-        // Landscape Kanan: Kanan Atas Foto = Kiri Bawah Layar | Kiri Bawah Foto = Kanan Atas Layar
+        // Sisi kanan di bawah: sudut kanan atas foto berada di kiri bawah layar
         if (pos === 'top-right') wrapper.classList.add('bottom-36', 'left-4');
         else if (pos === 'top-left') wrapper.classList.add('top-20', 'left-4');
         else if (pos === 'bottom-left') wrapper.classList.add('top-20', 'right-4');
         else wrapper.classList.add('bottom-36', 'right-4');
       } else if (!isLandscapeViewport && physOrient === 'upside-down') {
-        // Terbalik 180°: Kanan Atas Foto = Kiri Bawah Layar | Kiri Bawah Foto = Kanan Atas Layar
         if (pos === 'top-right') wrapper.classList.add('bottom-36', 'left-4');
         else if (pos === 'top-left') wrapper.classList.add('bottom-36', 'right-4');
         else if (pos === 'bottom-left') wrapper.classList.add('top-20', 'right-4');
         else wrapper.classList.add('top-20', 'left-4');
       } else {
-        // Portrait Normal
         if (pos === 'top-left') wrapper.classList.add(isLandscapeViewport ? 'top-14' : 'top-20', 'left-4');
         else if (pos === 'top-right') wrapper.classList.add(isLandscapeViewport ? 'top-14' : 'top-20', 'right-4');
         else if (pos === 'bottom-left') wrapper.classList.add(isLandscapeViewport ? 'bottom-28' : 'bottom-36', 'left-4');
