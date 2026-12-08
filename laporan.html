@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Form Laporan - BBWS Brantas</title>
+
+  <script>
+    (function() {
+      const saved = localStorage.getItem('bbws_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved || (prefersDark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: ['selector', '[data-theme="dark"]'],
+      theme: { extend: { fontFamily: { sans: ['-apple-system', 'Inter', 'sans-serif'] } } }
+    }
+  </script>
+  <link rel="stylesheet" href="assets/css/design-system.css">
+  
+  <style>
+    .ios-input { width: 100%; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border-soft); background: var(--bg-app-2); color: var(--text-main); font-size: 14px; font-weight: 500; transition: border-color 0.15s; }
+    .ios-input:focus { outline: none; border-color: var(--pupr-blue); box-shadow: 0 0 0 3px var(--pupr-blue-soft); }
+    .ios-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-sec); margin-bottom: 6px; margin-left: 4px; }
+    
+    .photo-thumb { aspect-ratio: 3/4; border-radius: 12px; overflow: hidden; position: relative; background: var(--bg-app); border: 1px solid var(--border-soft); }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-status { position: absolute; top: 6px; right: 6px; padding: 2px 6px; border-radius: 6px; font-size: 9px; font-weight: 800; color: white; }
+    .status-uploaded { background: #10B981; }
+    .status-pending { background: #F59E0B; }
+    .status-empty { background: #64748B; }
+  </style>
+</head>
+<body class="font-sans antialiased pb-[100px] bg-[var(--bg-app)] text-[var(--text-main)]">
+
+  <div id="app-sidebar"></div>
+  <div class="main-content lg:pl-[260px] transition-all duration-300">
+    <div id="app-header"></div>
+
+    <main class="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      
+      <div>
+        <h1 class="text-2xl font-extrabold text-[var(--text-main)] tracking-tight">Form Laporan Lapangan</h1>
+        <p class="text-[13px] font-medium text-[var(--text-sec)] mt-1">Isi detail pekerjaan sesuai kondisi lapangan.</p>
+      </div>
+
+      <!-- Peringatan Foto -->
+      <div id="photoWarning" class="hidden p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex items-start gap-3">
+        <i data-lucide="alert-circle" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i>
+        <div>
+          <h3 class="text-[13px] font-bold text-amber-800 dark:text-amber-400">Dokumentasi Belum Lengkap</h3>
+          <p class="text-[12px] text-amber-700 dark:text-amber-500 mt-1">Anda belum mengambil foto 0%, 50%, atau 100%. Silakan ambil foto di menu Kamera terlebih dahulu.</p>
+          <a href="kamera.html" class="inline-block mt-2 px-3 py-1.5 bg-amber-500 text-white text-[11px] font-bold rounded-lg">Buka Kamera &rarr;</a>
+        </div>
+      </div>
+
+      <form id="formLaporan" class="space-y-6">
+        
+        <!-- DOKUMENTASI FOTO -->
+        <div class="ios-card p-5 space-y-4">
+          <div class="flex justify-between items-end mb-2">
+            <label class="ios-label mb-0">Dokumentasi Progres (Wajib)</label>
+            <span id="photoStatusText" class="text-xs font-bold text-[var(--text-sec)]">0/3 Terisi</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="photo-thumb" id="thumb0"><div class="w-full h-full flex items-center justify-center text-[var(--text-sec)]"><i data-lucide="camera" class="w-6 h-6"></i></div><span class="photo-status status-empty" id="status0">0%</span></div>
+            <div class="photo-thumb" id="thumb50"><div class="w-full h-full flex items-center justify-center text-[var(--text-sec)]"><i data-lucide="camera" class="w-6 h-6"></i></div><span class="photo-status status-empty" id="status50">50%</span></div>
+            <div class="photo-thumb" id="thumb100"><div class="w-full h-full flex items-center justify-center text-[var(--text-sec)]"><i data-lucide="camera" class="w-6 h-6"></i></div><span class="photo-status status-empty" id="status100">100%</span></div>
+          </div>
+        </div>
+
+        <!-- IDENTITAS & LOKASI -->
+        <div class="ios-card p-5 space-y-5">
+          <h3 class="text-sm font-extrabold text-[var(--text-main)] mb-2 border-b border-[var(--border-soft)] pb-2">A. Identitas & Lokasi</h3>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label class="ios-label">ID Petugas</label>
+              <input type="text" id="inpIdPetugas" class="ios-input opacity-70" readonly>
+            </div>
+            <div>
+              <label class="ios-label">Metode Kerja *</label>
+              <select id="inpMetode" class="ios-input appearance-none">
+                <option value="Individu">Individu</option>
+                <option value="Giat Kerja">Kelompok / Giat Kerja</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label class="ios-label">Daerah Irigasi *</label>
+              <input type="text" id="inpDI" class="ios-input opacity-70" readonly>
+            </div>
+            <div>
+              <label class="ios-label">Kejuron *</label>
+              <input type="text" id="inpKejuron" placeholder="Nama Kejuron" class="ios-input">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label class="ios-label">Nama Saluran *</label>
+              <input type="text" id="inpSaluran" placeholder="Cth: Saluran Sekunder Bening" class="ios-input">
+            </div>
+            <div>
+              <label class="ios-label">Nama Bangunan</label>
+              <input type="text" id="inpBangunan" placeholder="Cth: Pintu Air B.BU.1" class="ios-input">
+            </div>
+          </div>
+
+          <!-- FITUR HISTORI (DATALIST) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="ios-label">Desa/Kelurahan *</label>
+              <input type="text" id="inpDesa" placeholder="Ketik/ Pilih" class="ios-input" list="historiDesa">
+              <datalist id="historiDesa"></datalist>
+            </div>
+            <div>
+              <label class="ios-label">Kecamatan *</label>
+              <input type="text" id="inpKecamatan" placeholder="Ketik/ Pilih" class="ios-input" list="historiKecamatan">
+              <datalist id="historiKecamatan"></datalist>
+            </div>
+            <div>
+              <label class="ios-label">Kabupaten *</label>
+              <input type="text" id="inpKabupaten" placeholder="Ketik/ Pilih" class="ios-input" list="historiKabupaten">
+              <datalist id="historiKabupaten"></datalist>
+            </div>
+          </div>
+        </div>
+
+        <!-- VOLUME PEKERJAAN -->
+        <div class="ios-card p-5 space-y-5">
+          <h3 class="text-sm font-extrabold text-[var(--text-main)] mb-2 border-b border-[var(--border-soft)] pb-2">B. Volume Pekerjaan</h3>
+          
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="ios-label">Luas Area (m²) *</label>
+              <input type="number" id="inpLuas" placeholder="0" class="ios-input">
+            </div>
+            <div>
+              <label class="ios-label">Panjang Saluran (m) *</label>
+              <input type="number" id="inpPanjang" placeholder="0" class="ios-input">
+            </div>
+            <div>
+              <label class="ios-label">Menutup Bocoran (m) *</label>
+              <input type="number" id="inpBocoran" placeholder="0" class="ios-input">
+            </div>
+            <div>
+              <label class="ios-label">Angkat Sedimen (m³) *</label>
+              <input type="number" id="inpSedimen" placeholder="0" class="ios-input">
+            </div>
+            <div>
+              <label class="ios-label">Pembersihan Sampah (m³) *</label>
+              <input type="number" id="inpSampah" placeholder="0" class="ios-input">
+            </div>
+            <div>
+              <label class="ios-label">Angkat/Potong Pohon (bh) *</label>
+              <input type="number" id="inpPohon" placeholder="0" class="ios-input">
+            </div>
+          </div>
+          <p class="text-[10px] text-[var(--text-sec)] mt-1">*Isi 0 jika tidak ada pekerjaan pada item tersebut.</p>
+        </div>
+
+        <!-- URAIAN KEGIATAN -->
+        <div class="ios-card p-5">
+          <h3 class="text-sm font-extrabold text-[var(--text-main)] mb-3 border-b border-[var(--border-soft)] pb-2">C. Uraian Kegiatan (Pilih yang sesuai)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Babat Rumput" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Babat Rumput</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Menaikkan Sampah di Saluran" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Menaikkan Sampah di Saluran</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Membersihkan Tanaman Liar di Tanggul" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Membersihkan Tanaman Liar di Tanggul</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Membersihkan Sampah di Bangunan Pintu Air" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Membersihkan Sampah di Bangunan Pintu Air</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Melaksanakan Tugas Lain Dari Pimpinan" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Melaksanakan Tugas Lain Dari Pimpinan</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Bersih Eceng Gondok di Sungai" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Bersih Eceng Gondok di Sungai</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Merapikan Tanggul Dekat Bangunan" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Merapikan Tanggul Dekat Bangunan</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Perbaikan Tanggul Saluran" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Perbaikan Tanggul Saluran</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Memotong Pohon" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Memotong Pohon</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Mengecat Ban Banan Saluran" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Mengecat Ban Banan Saluran</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Gelontor Waled/Gali Sedimen" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Gelontor Waled/Gali Sedimen</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Membersihkan Bangunan Ukur" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Membersihkan Bangunan Ukur</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Memberi Pelumas Pintu Air" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Memberi Pelumas Pintu Air</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Memeriksa Kondisi Debit Air" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Memeriksa Kondisi Debit Air</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Membantu Juru Mengatur Debit Air" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Membantu Juru Mengatur Debit Air</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Monitoring Bencana Banjir" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Monitoring Bencana Banjir</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Mengikuti Bimtek" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Mengikuti Bimtek</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Pengawasan Kontraktual/Swakelola" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Pengawasan Kontraktual/Swakelola</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Melaksanakan Tugas dari Pimpinan" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Melaksanakan Tugas dari Pimpinan</span></label>
+            <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 cursor-pointer"><input type="checkbox" value="Input Data SMOPI dan Monitoring Pengisian SMOPI" class="w-5 h-5 accent-[var(--pupr-blue)] chk-kegiatan"><span class="text-[13px] font-medium">Input Data SMOPI dan Monitoring Pengisian SMOPI</span></label>
+          </div>
+          <div class="mt-3">
+            <label class="ios-label">Lainnya (Sebutkan)</label>
+            <input type="text" id="inpLainnya" placeholder="Kegiatan tambahan..." class="ios-input">
+          </div>
+        </div>
+
+        <!-- CATATAN -->
+        <div class="ios-card p-5">
+          <h3 class="text-sm font-extrabold text-[var(--text-main)] mb-3">D. Catatan & Usulan</h3>
+          <div class="space-y-4">
+            <div>
+              <label class="ios-label">Usulan Perbaikan *</label>
+              <textarea id="inpUsulan" rows="3" placeholder="Tulis usulan perbaikan..." class="ios-input resize-none"></textarea>
+            </div>
+            <div>
+              <label class="ios-label">Catatan Tambahan</label>
+              <textarea id="inpCatatan" rows="2" placeholder="Kondisi cuaca, kendala, dll..." class="ios-input resize-none"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Submit -->
+        <button type="submit" id="btnSubmit" class="ios-tap w-full py-4 rounded-2xl bg-[var(--pupr-blue)] text-white font-extrabold text-[15px] shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-5 h-5"></i> Kirim Laporan
+        </button>
+
+      </form>
+    </main>
+  </div>
+
+  <div id="app-bottom-nav"></div>
+
+  <script type="module">
+    import { checkSession, initSupabase } from './assets/js/supabase.js';
+    import { getLocalPhotos, clearLocalPhotos } from './assets/js/camera-store.js';
+    import { toast } from './assets/js/ui.js';
+    import { renderLayout } from './assets/js/layout.js';
+    import { COLUMNS } from './assets/js/config.js';
+
+    const $ = (id) => document.getElementById(id);
+    let currentProfile = null;
+    const client = initSupabase();
+
+    // Kunci untuk menyimpan histori di localStorage
+    const HIST_KEY = 'bbws_wilayah_history_v1';
+
+    (async function init() {
+      if (window.lucide) lucide.createIcons();
+
+      const session = await checkSession();
+      if (!session || !session.profile) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      currentProfile = session.profile;
+      renderLayout('laporan', 'Form Laporan', currentProfile);
+
+      // Isi Data Otomatis
+      $('inpIdPetugas').value = currentProfile[COLUMNS.users.id] || '-';
+      $('inpDI').value = currentProfile[COLUMNS.users.daerahIrigasi] || '-';
+      if (currentProfile[COLUMNS.users.kejuron]) $('inpKejuron').value = currentProfile[COLUMNS.users.kejuron];
+
+      // Load Histori Wilayah
+      loadWilayahHistory();
+
+      // Load Foto dari Memori HP
+      await loadPhotosFromDB();
+    })();
+
+    // ==========================================
+    // FUNGSI HISTORI WILAYAH (DESA, KEC, KAB)
+    // ==========================================
+    function loadWilayahHistory() {
+      try {
+        const raw = localStorage.getItem(HIST_KEY);
+        if (!raw) return;
+        const hist = JSON.parse(raw);
+
+        const fillDatalist = (id, arr) => {
+          const dl = $(id);
+          dl.innerHTML = arr.map(val => `<option value="${val}">`).join('');
+        };
+
+        fillDatalist('historiDesa', hist.desa || []);
+        fillDatalist('historiKecamatan', hist.kecamatan || []);
+        fillDatalist('historiKabupaten', hist.kabupaten || []);
+      } catch (e) { console.warn('Gagal load histori', e); }
+    }
+
+    function saveWilayahToHistory(desa, kecamatan, kabupaten) {
+      try {
+        const raw = localStorage.getItem(HIST_KEY);
+        let hist = raw ? JSON.parse(raw) : { desa: [], kecamatan: [], kabupaten: [] };
+
+        // Fungsi untuk menambah unik dan membatasi maksimal 10 item
+        const addUnique = (arr, val) => {
+          if (!val) return arr;
+          const clean = val.trim();
+          const filtered = arr.filter(item => item.toLowerCase() !== clean.toLowerCase());
+          return [clean, ...filtered].slice(0, 10); // Simpan 10 terakhir
+        };
+
+        hist.desa = addUnique(hist.desa, desa);
+        hist.kecamatan = addUnique(hist.kecamatan, kecamatan);
+        hist.kabupaten = addUnique(hist.kabupaten, kabupaten);
+
+        localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+      } catch (e) { console.warn('Gagal simpan histori', e); }
+    }
+
+    // ==========================================
+    // FUNGSI LOAD FOTO
+    // ==========================================
+    async function loadPhotosFromDB() {
+      const photos = await getLocalPhotos();
+      let count = 0;
+
+      ['0', '50', '100'].forEach(mode => {
+        const photo = photos[mode];
+        const thumbEl = $('thumb' + mode);
+        const statusEl = $('status' + mode);
+
+        if (photo && photo.imageData) {
+          count++;
+          thumbEl.innerHTML = `<img src="${photo.imageData}">`;
+          const isUploaded = photo.meta?.drive_status === 'uploaded';
+          statusEl.className = `photo-status ${isUploaded ? 'status-uploaded' : 'status-pending'}`;
+          statusEl.innerText = isUploaded ? '✓ Drive' : '⏳ Antre';
+        } else {
+          thumbEl.innerHTML = `<div class="w-full h-full flex items-center justify-center text-[var(--text-sec)]"><i data-lucide="camera" class="w-6 h-6"></i></div>`;
+          statusEl.className = 'photo-status status-empty';
+          statusEl.innerText = mode + '%';
+        }
+      });
+
+      $('photoStatusText').innerText = `${count}/3 Terisi`;
+      if (count < 3) $('photoWarning').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==========================================
+    // FUNGSI SUBMIT
+    // ==========================================
+    $('formLaporan').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = $('btnSubmit');
+
+      // 1. Kumpulkan Uraian Kegiatan
+      const kegiatan = Array.from(document.querySelectorAll('.chk-kegiatan:checked')).map(el => el.value);
+      if ($('inpLainnya').value.trim()) kegiatan.push($('inpLainnya').value.trim());
+
+      // 2. Ambil Nilai Wilayah
+      const desa = $('inpDesa').value.trim();
+      const kecamatan = $('inpKecamatan').value.trim();
+      const kabupaten = $('inpKabupaten').value.trim();
+
+      // 3. Siapkan Data
+      const payload = {
+        id_petugas: currentProfile[COLUMNS.users.id],
+        jenis_pekerjaan: 'Pekerjaan Lapangan',
+        metode_kerja: $('inpMetode').value,
+        daerah_irigasi: $('inpDI').value,
+        kejuron: $('inpKejuron').value.trim() || null,
+        nama_saluran: $('inpSaluran').value.trim() || null,
+        nama_bangunan: $('inpBangunan').value.trim() || null,
+        desa_kelurahan: desa || null,
+        kecamatan: kecamatan || null,
+        kabupaten: kabupaten || null,
+        
+        luas_area_m2: parseFloat($('inpLuas').value) || 0,
+        panjang_saluran_m: parseFloat($('inpPanjang').value) || 0,
+        menutup_bocoran_m: parseFloat($('inpBocoran').value) || 0,
+        angkat_sedimen_m3: parseFloat($('inpSedimen').value) || 0,
+        pembersihan_sampah_m3: parseFloat($('inpSampah').value) || 0,
+        angkat_pohon_bh: parseFloat($('inpPohon').value) || 0,
+        
+        uraian_kegiatan: kegiatan.join(', ') || null,
+        usulan_perbaikan: $('inpUsulan').value.trim() || null,
+        catatan_lapangan: $('inpCatatan').value.trim() || null,
+        
+        status_verifikasi: 'menunggu',
+        tanggal: new Date().toISOString().split('T')[0]
+      };
+
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 animate-spin"></i> Mengirim...';
+      if (window.lucide) lucide.createIcons();
+
+      try {
+        const { error } = await client.from('laporan').insert([payload]);
+        if (error) throw error;
+
+        // Simpan Histori Wilayah
+        saveWilayahToHistory(desa, kecamatan, kabupaten);
+
+        // Hapus foto dari memori HP setelah sukses
+        await clearLocalPhotos();
+
+        toast('✅ Laporan berhasil dikirim!', 'success');
+        setTimeout(() => window.location.href = 'raport.html', 1500);
+
+      } catch (err) {
+        console.error(err);
+        toast('❌ Gagal mengirim: ' + err.message, 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="send" class="w-5 h-5"></i> Kirim Laporan';
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
