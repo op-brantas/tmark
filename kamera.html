@@ -86,13 +86,13 @@
 
     /* 3. LANDSCAPE KANAN / landscape-cw (Kiri Bawah Foto = Kanan Atas Layar, membujur ke bawah) */
     body[data-phys-orient="landscape-cw"] .watermark {
-      top: 84px;
-      right: 16px;
-      bottom: auto;
-      left: auto;
+      left: 14px;
+      bottom: 168px;
+      top: auto;
+      right: auto;
       max-width: min(310px, calc(100dvh - 260px));
-      transform-origin: top right;
-      transform: translate3d(0, 0, 0) rotate(-90deg) translateY(-100%);
+      transform-origin: bottom left;
+      transform: translate3d(0, 0, 0) rotate(-90deg);
     }
 
     /* 4. TERBALIK / upside-down (Kiri Bawah Foto = Kanan Atas Layar, menghadap ke bawah) */
@@ -1003,17 +1003,20 @@
       wrapper.style.display = watermarkState.logo.visible ? 'block' : 'none';
       wrapper.className = 'fixed z-[20] pointer-events-none transition-all duration-300';
 
-      if (!isLandscapeViewport && physOrient === 'landscape-ccw') {
-        // Sisi kiri di bawah: sudut kanan atas foto berada di kiri bawah layar (di atas bar 0%/50%/100%)
-        if (pos === 'top-right') wrapper.classList.add('top-20', 'right -4');
-        else if (pos === 'top-left') wrapper.classList.add('bottom-36', 'right-4');
-        else if (pos === 'bottom-left') wrapper.classList.add('bottom-36', 'left-4');
-        else wrapper.classList.add('top-20', 'left-4');
-      } else if (!isLandscapeViewport && physOrient === 'landscape-cw') {
-        // Sisi kanan di bawah: sudut kanan atas foto berada di kiri bawah layar
-        if (pos === 'top-right') wrapper.classList.add('bottom-36', 'left-4');
+      function updateLiveLogoPosition() {
+      const wrapper = document.getElementById('liveLogoWrapper');
+      const isLandscapeViewport = window.innerWidth > window.innerHeight;
+      const physOrient = watermarkState.orientation;
+      const pos = watermarkState.logo.position;
+
+      wrapper.style.display = watermarkState.logo.visible ? 'block' : 'none';
+      wrapper.className = 'fixed z-[20] pointer-events-none transition-all duration-300';
+
+      if (!isLandscapeViewport && (physOrient === 'landscape-ccw' || physOrient === 'landscape-cw')) {
+        // Logo default (top-right) selalu di kanan atas layar; posisi lain menyesuaikan
+        if (pos === 'top-right') wrapper.classList.add('top-20', 'right-4');
         else if (pos === 'top-left') wrapper.classList.add('top-20', 'left-4');
-        else if (pos === 'bottom-left') wrapper.classList.add('top-20', 'right-4');
+        else if (pos === 'bottom-left') wrapper.classList.add('bottom-36', 'left-4');
         else wrapper.classList.add('bottom-36', 'right-4');
       } else if (!isLandscapeViewport && physOrient === 'upside-down') {
         if (pos === 'top-right') wrapper.classList.add('bottom-36', 'left-4');
