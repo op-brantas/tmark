@@ -224,7 +224,7 @@ body[data-phys-orient="upside-down"] .orient-icon{transform:rotate(180deg)}
 
 <script type="module">
 import { checkSession } from './assets/js/supabase.js';
-import { savePhotoLocally, addToUploadQueue, getLocalPhotos, getActiveTaskContext, processUploadQueue, getTodayProgress, pruneOld } from './assets/js/camera-store.js';
+import { savePhotoLocally, addToUploadQueue, getLocalPhotos, getActiveTaskContext, processUploadQueue, getTodayProgress, pruneOld, isMemoryMode, requestPersistence } from './assets/js/camera-store.js';
 import { renderWatermark, buildWatermarkBlock, watermarkState, WATERMARK_TEMPLATES, TEMPLATE_ORDER, isProgressTemplate, DEFAULT_LOGO_SRC, initLogos, setCustomMainLogo, setCustomSmallLogo, resetLogosToDefault, loadWatermarkState, saveWatermarkState, enforceTemplateLocks, renderTemplateThumbnail, renderLivePreviewToCanvas, getCompassDirection } from './assets/js/camera-watermark.js';
 
 const $ = (id) => document.getElementById(id);
@@ -494,6 +494,7 @@ window.requestMotionPermission = async function () {
 /* ========== INIT ========== */
 (async function init() {
   loadWatermarkState();
+  requestPersistence();
   if (window.lucide) lucide.createIcons();
 
   initLogos(() => { syncLogoDom(); syncLiveWatermarkContent(); refreshLivePreview(); });
@@ -835,12 +836,20 @@ window.confirmPhoto = async function (goToLaporan = false, to = '') {
     template: WATERMARK_TEMPLATES[watermarkState.theme]?.key,
     event_id: eventId
   };
+  // 1) simpan foto (wajib berhasil)
   try {
     await savePhotoLocally(currentMode, latestCapturedBase64, meta);
-    await addToUploadQueue(currentMode, latestCapturedBase64, meta);
-    await refreshSavedSlotsBadge();
-    processUploadQueue().catch(() => {});
-  } catch (e) { console.warn('Gagal simpan lokal:', e); showToast('Gagal simpan lokal!'); return; }
+  } catch (e) {
+    console.warn('Gagal simpan lokal:', e);
+    showToast(e?.name === 'QuotaExceededError' ? 'Memori HP penuh. Kosongkan ruang lalu coba lagi.' : ('Gagal simpan: ' + [e?.name, e?.message].filter(Boolean).join(' ')));
+    return;
+  }
+  // 2) masuk antrean kirim (jika gagal, akan dimasukkan ulang otomatis saat antrean diproses)
+  try { await addToUploadQueue(currentMode, latestCapturedBase64, meta); }
+  catch (e) { console.warn('Antrean gagal:', e); showToast('Foto tersimpan. Antrean kirim dicoba ulang nanti.'); }
+  if (isMemoryMode()) showToast('Penyimpanan HP tidak tersedia. Foto hanya sementara, kirim segera.');
+  await refreshSavedSlotsBadge();
+  processUploadQueue().catch(() => {});
   window.closePreview();
   if (to === 'tugas') { window.location.href = `tugas.html?baru=1&foto=${meta.event_id}`; return; }
   if (goToLaporan) { window.location.href = 'laporan.html'; return; }
