@@ -1,5 +1,3 @@
-// assets/js/camera-watermark.js
-
 const STORAGE_KEY = 'bbws_watermark_state_v4';
 export const DEFAULT_LOGO_SRC = 'assets/img/logo-bbws.svg';
 
@@ -138,7 +136,15 @@ function loadImageElement(src, onDone) {
     if (typeof onDone === 'function') onDone(img);
   };
   img.onerror = () => {
-    if (typeof onDone === 'function') onDone(null);
+    if (src !== DEFAULT_LOGO_SRC) {
+      const fallback = new Image();
+      fallback.crossOrigin = 'anonymous';
+      fallback.onload = () => { if (typeof onDone === 'function') onDone(fallback); };
+      fallback.onerror = () => { if (typeof onDone === 'function') onDone(null); };
+      fallback.src = DEFAULT_LOGO_SRC;
+    } else if (typeof onDone === 'function') {
+      onDone(null);
+    }
   };
   img.src = src;
   return img;
@@ -290,7 +296,7 @@ export function wrapText(ctx, text, maxWidth, maxLines = 3) {
   return lines.slice(0, maxLines);
 }
 
-function drawVideoFrame(ctx, canvas, videoSource, rawW, rawH, orient, isFrontCamera = false) {
+function drawVideoFrame(ctx, canvas, videoSource, rawW, rawH, orient, isFrontCamera = false, zoomLevel = 1.0) {
   const isPhysLandscape = orient === 'landscape-ccw' || orient === 'landscape-cw';
   const swapDimensions = isPhysLandscape && rawW < rawH;
 
@@ -310,7 +316,13 @@ function drawVideoFrame(ctx, canvas, videoSource, rawW, rawH, orient, isFrontCam
 
   if (isFrontCamera) ctx.scale(-1, 1);
 
-  ctx.drawImage(videoSource, -rawW / 2, -rawH / 2, rawW, rawH);
+  if (zoomLevel > 1.0) {
+    const zw = rawW / zoomLevel;
+    const zh = rawH / zoomLevel;
+    ctx.drawImage(videoSource, (rawW - zw) / 2, (rawH - zh) / 2, zw, zh, -rawW / 2, -rawH / 2, rawW, rawH);
+  } else {
+    ctx.drawImage(videoSource, -rawW / 2, -rawH / 2, rawW, rawH);
+  }
   ctx.restore();
 
   return { w, h };
@@ -610,7 +622,16 @@ function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}) {
   ctx.restore();
 }
 
-export function renderWatermark(canvas, videoSource, rawW, rawH, userData = {}, meta = {}, isFrontCamera = false) {
+export function renderWatermark(
+  canvas,
+  videoSource,
+  rawW,
+  rawH,
+  userData = {},
+  meta = {},
+  isFrontCamera = false,
+  zoomLevel = 1.0
+) {
   const ctx = canvas.getContext('2d');
   const { w, h } = drawVideoFrame(
     ctx,
@@ -619,7 +640,8 @@ export function renderWatermark(canvas, videoSource, rawW, rawH, userData = {}, 
     rawW,
     rawH,
     watermarkState.orientation,
-    isFrontCamera
+    isFrontCamera,
+    zoomLevel
   );
 
   const shortSide = Math.min(w, h);
