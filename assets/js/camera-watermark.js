@@ -1,6 +1,7 @@
 // assets/js/camera-watermark.js
 
-const STORAGE_KEY = 'bbws_watermark_state_v3';
+const STORAGE_KEY = 'bbws_watermark_state_v4';
+export const DEFAULT_LOGO_SRC = 'assets/img/logo-bbws.svg';
 
 export const WATERMARK_TEMPLATES = {
   1: {
@@ -58,7 +59,7 @@ export const WATERMARK_TEMPLATES = {
     key: 'glass',
     name: 'Dark Glass',
     accent: '#38BDF8',
-    badgeBg: 'rgba(56, 189, 248, 0.22)',
+    badgeBg: 'rgba(56, 189, 248, 0.24)',
     badgeFg: '#E0F2FE',
     boxBg: 'rgba(15, 23, 42, 0.62)',
     locked: []
@@ -88,12 +89,18 @@ export const watermarkState = {
   },
   logo: {
     visible: true,
-    src: 'assets/img/logo-bbws.svg',
+    src: DEFAULT_LOGO_SRC,
+    customDataUrl: null,
     position: 'top-right', // 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
     size: 64,
     opacity: 100,
     stroke: true,
     rounded: true,
+    imageObj: null
+  },
+  smallLogo: {
+    src: DEFAULT_LOGO_SRC,
+    customDataUrl: null,
     imageObj: null
   },
   orientation: 'portrait' // 'portrait' | 'landscape-ccw' | 'landscape-cw' | 'upside-down'
@@ -124,6 +131,73 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+function loadImageElement(src, onDone) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    if (typeof onDone === 'function') onDone(img);
+  };
+  img.onerror = () => {
+    if (typeof onDone === 'function') onDone(null);
+  };
+  img.src = src;
+  return img;
+}
+
+export function initLogos(onLoaded) {
+  const mainSrc = watermarkState.logo.customDataUrl || DEFAULT_LOGO_SRC;
+  const smallSrc = watermarkState.smallLogo.customDataUrl || DEFAULT_LOGO_SRC;
+
+  watermarkState.logo.src = mainSrc;
+  watermarkState.smallLogo.src = smallSrc;
+
+  let loadedCount = 0;
+  const checkDone = () => {
+    loadedCount += 1;
+    if (typeof onLoaded === 'function') {
+      onLoaded({
+        mainImg: watermarkState.logo.imageObj,
+        smallImg: watermarkState.smallLogo.imageObj,
+        count: loadedCount
+      });
+    }
+  };
+
+  watermarkState.logo.imageObj = loadImageElement(mainSrc, (img) => {
+    watermarkState.logo.imageObj = img;
+    checkDone();
+  });
+
+  watermarkState.smallLogo.imageObj = loadImageElement(smallSrc, (img) => {
+    watermarkState.smallLogo.imageObj = img;
+    checkDone();
+  });
+}
+
+export function setCustomMainLogo(dataUrl, onLoaded) {
+  watermarkState.logo.customDataUrl = dataUrl || null;
+  watermarkState.logo.src = dataUrl || DEFAULT_LOGO_SRC;
+  saveWatermarkState();
+  initLogos(onLoaded);
+}
+
+export function setCustomSmallLogo(dataUrl, onLoaded) {
+  watermarkState.smallLogo.customDataUrl = dataUrl || null;
+  watermarkState.smallLogo.src = dataUrl || DEFAULT_LOGO_SRC;
+  watermarkState.elements.showSmallLogo = true;
+  saveWatermarkState();
+  initLogos(onLoaded);
+}
+
+export function resetLogosToDefault(onLoaded) {
+  watermarkState.logo.customDataUrl = null;
+  watermarkState.logo.src = DEFAULT_LOGO_SRC;
+  watermarkState.smallLogo.customDataUrl = null;
+  watermarkState.smallLogo.src = DEFAULT_LOGO_SRC;
+  saveWatermarkState();
+  initLogos(onLoaded);
+}
+
 export function enforceTemplateLocks() {
   const tpl = WATERMARK_TEMPLATES[watermarkState.theme] || WATERMARK_TEMPLATES[1];
   const locked = tpl.locked || [];
@@ -140,12 +214,15 @@ export function saveWatermarkState() {
         elements: { ...watermarkState.elements },
         logo: {
           visible: watermarkState.logo.visible,
-          src: watermarkState.logo.src,
+          customDataUrl: watermarkState.logo.customDataUrl || null,
           position: watermarkState.logo.position,
           size: watermarkState.logo.size,
           opacity: watermarkState.logo.opacity,
           stroke: watermarkState.logo.stroke,
           rounded: watermarkState.logo.rounded
+        },
+        smallLogo: {
+          customDataUrl: watermarkState.smallLogo.customDataUrl || null
         }
       })
     );
@@ -157,6 +234,7 @@ export function loadWatermarkState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw);
+
     if (parsed.theme && WATERMARK_TEMPLATES[parsed.theme]) {
       watermarkState.theme = Number(parsed.theme);
     }
@@ -170,22 +248,15 @@ export function loadWatermarkState() {
         imageObj: watermarkState.logo.imageObj
       };
     }
+    if (parsed.smallLogo && typeof parsed.smallLogo === 'object') {
+      watermarkState.smallLogo = {
+        ...watermarkState.smallLogo,
+        ...parsed.smallLogo,
+        imageObj: watermarkState.smallLogo.imageObj
+      };
+    }
     enforceTemplateLocks();
   } catch (_) {}
-}
-
-export function initLogo(onLoaded) {
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => {
-    watermarkState.logo.imageObj = img;
-    if (typeof onLoaded === 'function') onLoaded(img);
-  };
-  img.onerror = () => {
-    watermarkState.logo.imageObj = null;
-  };
-  img.src = watermarkState.logo.src || 'assets/img/logo-bbws.svg';
-  watermarkState.logo.imageObj = img;
 }
 
 export function getCompassDirection(deg) {
@@ -293,17 +364,7 @@ function drawLogoLayer(ctx, w, h, pad, shortSide) {
   }
 }
 
-/**
- * Menggambar blok tipografi unik sesuai template:
- * - 'timemark': Jam besar tabular/mono + badge ID & progres
- * - 'tugas': Judul besar TUGAS LAPANGAN + nama petugas/tugas menonjol
- * - 'inspeksi': Header teknis INSPEKSI + jam besar + koordinat/kompas
- * - 'proyek': Judul proyek besar + angka progres mencolok + strip aksen
- * - 'patroli': Judul PATROLI + jam/status tegas + aksen merah
- * - 'glass': Kaca gelap + jam besar ringan-kontras + garis aksen cyan
- * - 'minimal': Tipografi bersih tanpa kotak penuh
- */
-function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLive = false) {
+function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}) {
   enforceTemplateLocks();
 
   const tpl = WATERMARK_TEMPLATES[watermarkState.theme] || WATERMARK_TEMPLATES[1];
@@ -325,7 +386,6 @@ function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLi
   const coordsStr = String(meta.coords || '').trim();
   const noteStr = els.showNote ? String(meta.note ?? els.noteText ?? '').trim() : '';
 
-  // Tipografi spesifik per template
   const isHeroClockTpl = tpl.key === 'timemark' || tpl.key === 'glass' || tpl.key === 'minimal';
   const isHeroTitleTpl = tpl.key === 'tugas' || tpl.key === 'proyek' || tpl.key === 'patroli' || tpl.key === 'inspeksi';
 
@@ -400,13 +460,11 @@ function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLi
     drawRoundedRect(ctx, wmX, wmY, maxWmWidth, wmTotalH, radius);
     ctx.fill();
 
-    // Garis aksen kiri tegas
     ctx.fillStyle = tpl.accent;
     drawRoundedRect(ctx, wmX, wmY, Math.max(5, Math.round(base * 0.20)), wmTotalH, [radius, 0, 0, radius]);
     ctx.fill();
     ctx.restore();
   } else {
-    // Minimalis: garis aksen vertikal di sisi kiri blok teks
     ctx.save();
     ctx.strokeStyle = tpl.accent;
     ctx.lineWidth = Math.max(4, Math.round(base * 0.14));
@@ -426,14 +484,12 @@ function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLi
   ctx.shadowBlur = Math.max(3, Math.round(base * 0.2));
   ctx.shadowOffsetY = 1.5;
 
-  // 1. Kicker / Kategori Template
   ctx.textBaseline = 'top';
   ctx.fillStyle = tpl.accent;
   ctx.font = `800 ${Math.round(base * 0.48)}px Inter, sans-serif`;
   ctx.fillText(tpl.name.toUpperCase(), curX, curY);
   curY += kickerH + Math.round(base * 0.12);
 
-  // 2. Fokus Tipografi Utama (Jam Besar atau Judul Besar)
   if (isHeroClockTpl && els.showTime) {
     ctx.fillStyle = '#FFFFFF';
     ctx.font = heroClockFont;
@@ -450,7 +506,6 @@ function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLi
     });
   }
 
-  // Nama Petugas di bawah judul/jam
   if (namaStr) {
     ctx.fillStyle = '#E2E8F0';
     ctx.font = subNameFont;
@@ -460,7 +515,6 @@ function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLi
 
   curY += Math.round(base * 0.14);
 
-  // 3. Baris Badge: ID Petugas, Jam (jika judul besar), & Progres (%)
   ctx.textBaseline = 'middle';
   const badgeH = Math.round(base * 0.92);
   const badgePadX = Math.round(base * 0.34);
@@ -471,7 +525,7 @@ function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLi
   ctx.font = badgeFont;
   const idBoxW = ctx.measureText(idStr).width + badgePadX * 2;
   ctx.fillStyle = tpl.badgeBg;
-  drawRoundedRect(ctx, bx, curY + badgeH / 2 - badgeH / 2, idBoxW, badgeH, badgeRad);
+  drawRoundedRect(ctx, bx, curY, idBoxW, badgeH, badgeRad);
   ctx.fill();
   ctx.fillStyle = tpl.badgeFg;
   ctx.fillText(idStr, bx + badgePadX, curY + badgeH / 2 + 1);
@@ -496,7 +550,6 @@ function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLi
 
   curY += metaPillRowH + Math.round(base * 0.20);
 
-  // 4. Tanggal, Alamat, Koordinat/Kompas, Catatan
   ctx.textBaseline = 'top';
 
   if (els.showTime && dateStr) {
@@ -541,9 +594,14 @@ function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLi
   ctx.fillStyle = '#CBD5E1';
   ctx.font = footerFont;
 
-  if (els.showSmallLogo && watermarkState.logo.imageObj && !isLive) {
-    const iconSz = Math.round(base * 0.62);
-    ctx.drawImage(watermarkState.logo.imageObj, curX, curY, iconSz, iconSz);
+  const smallImg = watermarkState.smallLogo?.imageObj;
+  if (els.showSmallLogo && smallImg && smallImg.complete && smallImg.naturalWidth > 0) {
+    const iconSz = Math.round(base * 0.64);
+    ctx.save();
+    drawRoundedRect(ctx, curX, curY, iconSz, iconSz, Math.round(iconSz * 0.2));
+    ctx.clip();
+    ctx.drawImage(smallImg, curX, curY, iconSz, iconSz);
+    ctx.restore();
     ctx.fillText('Timemark BBWS menjamin keaslian waktu & GPS', curX + iconSz + 6, curY + 1);
   } else {
     ctx.fillText('✔ Timemark BBWS menjamin keaslian waktu & GPS', curX, curY);
@@ -569,7 +627,7 @@ export function renderWatermark(canvas, videoSource, rawW, rawH, userData = {}, 
   const pad = Math.round(shortSide * 0.036);
 
   drawLogoLayer(ctx, w, h, pad, shortSide);
-  drawWatermarkBlock(ctx, w, h, pad, base, userData, meta, false);
+  drawWatermarkBlock(ctx, w, h, pad, base, userData, meta);
 
   return canvas.toDataURL('image/jpeg', 0.88);
 }
@@ -612,14 +670,14 @@ export function renderTemplateThumbnail(tpl, tw = 220, th = 140) {
   if (tpl.key === 'timemark' || tpl.key === 'glass' || tpl.key === 'minimal') {
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 18px "JetBrains Mono", monospace';
-    ctx.fillText('06:45', tx, ty + 6);
+    ctx.fillText('07:15', tx, ty + 6);
   } else {
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '900 12px Inter, sans-serif';
     ctx.fillText(tpl.name.toUpperCase(), tx, ty + 4);
     ctx.fillStyle = '#E2E8F0';
     ctx.font = '700 8px Inter, sans-serif';
-    ctx.fillText('06:45 • 100%', tx, ty + 20);
+    ctx.fillText('07:15 • 100%', tx, ty + 20);
   }
 
   return cvs;
@@ -646,5 +704,5 @@ export function renderLivePreviewToCanvas(canvas, meta = {}, userData = {}) {
   const pad = Math.round(shortSide * 0.036);
 
   drawLogoLayer(ctx, cw, ch, pad, shortSide);
-  drawWatermarkBlock(ctx, cw, ch, pad, base, userData, meta, true);
+  drawWatermarkBlock(ctx, cw, ch, pad, base, userData, meta);
 }
