@@ -1,9 +1,10 @@
 // assets/js/camera-store.js
 
 const DB_NAME = 'BBWS_Camera_DB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_PHOTOS = 'photos';
 const STORE_QUEUE = 'upload_queue';
+const STORE_CONTEXT = 'active_context';
 
 const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwtrtqcocpYEFq1IK0arNzj0WHw5w8jSf7XJqMyAPHVt6c5XJ4uJaVF-yNrh3ekMfiwgQ/exec';
 
@@ -18,9 +19,34 @@ export function initDB() {
       if (!db.objectStoreNames.contains(STORE_QUEUE)) {
         db.createObjectStore(STORE_QUEUE, { keyPath: 'id', autoIncrement: true });
       }
+      if (!db.objectStoreNames.contains(STORE_CONTEXT)) {
+        db.createObjectStore(STORE_CONTEXT, { keyPath: 'key' });
+      }
     };
     req.onsuccess = (e) => resolve(e.target.result);
     req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+export async function saveActiveTaskContext(contextData) {
+  const db = await initDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_CONTEXT, 'readwrite');
+    const store = tx.objectStore(STORE_CONTEXT);
+    const req = store.put({ key: 'current_task', data: contextData, updatedAt: Date.now() });
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function getActiveTaskContext() {
+  const db = await initDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_CONTEXT, 'readonly');
+    const store = tx.objectStore(STORE_CONTEXT);
+    const req = store.get('current_task');
+    req.onsuccess = () => resolve(req.result?.data || null);
+    req.onerror = () => reject(req.error);
   });
 }
 
@@ -49,7 +75,9 @@ export async function getLocalPhotos() {
     const req = store.getAll();
     req.onsuccess = () => {
       const result = {};
-      req.result.forEach(item => { result[item.id] = item; });
+      req.result.forEach((item) => {
+        result[item.id] = item;
+      });
       resolve(result);
     };
     req.onerror = () => reject(req.error);
@@ -73,7 +101,7 @@ export async function addToUploadQueue(mode, base64Data, meta) {
     const tx = db.transaction(STORE_QUEUE, 'readwrite');
     const store = tx.objectStore(STORE_QUEUE);
     const queueItem = {
-      mode: mode,
+      mode: String(mode),
       imageData: base64Data,
       meta: meta,
       status: 'pending',
@@ -85,63 +113,86 @@ export async function addToUploadQueue(mode, base64Data, meta) {
   });
 }
 
+async function getPendingQueueItems(db) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_QUEUE, 'readonly');
+    const store = tx.objectStore(STORE_QUEUE);
+    const req = store.getAll();
+    req.onsuccess = () => {
+      resolve(req.result.filter((i) => i.status === 'pending' || i.status === 'failed'));
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function updateQueueItemStatus(db, item, status, driveId = null) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_QUEUE, 'readwrite');
+    const store = tx.objectStore(STORE_QUEUE);
+    item.status = status;
+    if (driveId) item.drive_id = driveId;
+    const req = store.put(item);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
 export async function processUploadQueue() {
   const db = await initDB();
-  const tx = db.transaction(STORE_QUEUE, 'readwrite');
-  const store = tx.objectStore(STORE_QUEUE);
-  const req = store.getAll();
+  const items = await getPendingQueueItems(db);
 
-  req.onsuccess = async () => {
-    const items = req.result.filter(i => i.status === 'pending' || i.status === 'failed');
+  for (const item of items) {
+    await updateQueueItemStatus(db, item, 'uploading');
+    const rawBase64 = String(item.imageData || '').includes(',')
+      ? item.imageData.split(',')[1]
+      : item.imageData;
 
-    for (const item of items) {
-      item.status = 'uploading';
-      store.put(item);
+    try {
+      const payload = {
+        action: 'upload_foto_sesi',
+        filename: `BBWS_${item.meta?.petugas_id || 'PETUGAS'}_${item.mode}pct_${Date.now()}.jpg`,
+        mimeType: 'image/jpeg',
+        base64: rawBase64,
+        id_petugas: item.meta?.petugas_id || '',
+        nama_petugas: item.meta?.petugas_nama || '',
+        tugas_id: item.meta?.tugas_id || '',
+        daerah_irigasi: item.meta?.daerah_irigasi || '',
+        nama_saluran: item.meta?.nama_saluran || '',
+        progres: item.mode,
+        lat: item.meta?.lat,
+        lng: item.meta?.lng,
+        address: item.meta?.address,
+        captured_at: item.meta?.captured_at
+      };
 
-      try {
-        const payload = {
-          action: 'upload_foto_sesi',
-          filename: `BBWS_${item.meta.petugas_id}_${item.mode}pct_${Date.now()}.jpg`,
-          mimeType: 'image/jpeg',
-          base64: item.imageData.split(',')[1],
-          id_petugas: item.meta.petugas_id,
-          nama_petugas: item.meta.petugas_nama,
-          daerah_irigasi: item.meta.daerah_irigasi,
-          progres: item.mode,
-          lat: item.meta.lat,
-          lng: item.meta.lng,
-          address: item.meta.address,
-          captured_at: item.meta.captured_at
+      const res = await fetch(GAS_UPLOAD_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+
+      const result = await res.json();
+      if (result.status === 'success' || result.fileId) {
+        await updateQueueItemStatus(db, item, 'success', result.fileId);
+
+        const photoDb = await initDB();
+        const pTx = photoDb.transaction(STORE_PHOTOS, 'readwrite');
+        const pStore = pTx.objectStore(STORE_PHOTOS);
+        const getReq = pStore.get(String(item.mode));
+        getReq.onsuccess = () => {
+          if (getReq.result) {
+            getReq.result.meta = {
+              ...getReq.result.meta,
+              drive_status: 'uploaded',
+              drive_id: result.fileId
+            };
+            pStore.put(getReq.result);
+          }
         };
-
-        const res = await fetch(GAS_UPLOAD_URL, {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-
-        const result = await res.json();
-        if (result.status === 'success' || result.fileId) {
-          item.status = 'success';
-          item.drive_id = result.fileId;
-
-          const photoTx = db.transaction(STORE_PHOTOS, 'readwrite');
-          const photoStore = photoTx.objectStore(STORE_PHOTOS);
-          const getPhoto = photoStore.get(String(item.mode));
-          getPhoto.onsuccess = () => {
-            const p = getPhoto.result;
-            if (p) {
-              p.meta.drive_status = 'uploaded';
-              p.meta.drive_id = result.fileId;
-              photoStore.put(p);
-            }
-          };
-        } else {
-          item.status = 'failed';
-        }
-      } catch (err) {
-        item.status = 'failed';
+      } else {
+        await updateQueueItemStatus(db, item, 'failed');
       }
-      store.put(item);
+    } catch (_) {
+      await updateQueueItemStatus(db, item, 'failed');
     }
-  };
+  }
 }
