@@ -1,316 +1,650 @@
 // assets/js/camera-watermark.js
 
+const STORAGE_KEY = 'bbws_watermark_state_v3';
+
 export const WATERMARK_TEMPLATES = {
-  1: { name: 'Timemark PUPR', theme: 'pupr', accent: '#F59E0B', badgeBg: '#F59E0B', badgeFg: '#0F172A', header: 'INSPEKSI BBWS BRANTAS', locked: ['showTime', 'showCoords'] },
-  2: { name: 'Proyek', theme: 'card', accent: '#DC2626', badgeBg: '#DC2626', badgeFg: '#FFFFFF', header: 'CATATAN PROYEK' },
-  3: { name: 'Absensi', theme: 'absensi', accent: '#1D4ED8', badgeBg: '#FACC15', badgeFg: '#0F172A', header: 'ABSENSI LAPANGAN' },
-  4: { name: 'Patroli', theme: 'patroli', accent: '#1E40AF', badgeBg: '#1E40AF', badgeFg: '#FFFFFF', header: 'PATROLI KEAMANAN' },
-  5: { name: 'Tugas', theme: 'tugas', accent: '#EF4444', badgeBg: '#EF4444', badgeFg: '#FFFFFF', header: 'TUGAS LAPANGAN' },
-  6: { name: 'Cuaca & Bencana', theme: 'glass', accent: '#06B6D4', badgeBg: '#0EA5E9', badgeFg: '#FFFFFF', header: 'LAPORAN CUACA' },
-  7: { name: 'Minimalis', theme: 'minimal', accent: '#FFFFFF', badgeBg: 'rgba(255,255,255,0.9)', badgeFg: '#0F172A', header: null },
-  8: { name: 'Pribadi', theme: 'pribadi', accent: '#10B981', badgeBg: '#10B981', badgeFg: '#FFFFFF', header: 'CATATAN PRIBADI' }
+  1: {
+    id: 1,
+    key: 'timemark',
+    name: 'Timemark PUPR',
+    accent: '#F59E0B',
+    badgeBg: '#F59E0B',
+    badgeFg: '#0F172A',
+    boxBg: 'rgba(15, 23, 42, 0.80)',
+    locked: ['showTime', 'showCoords']
+  },
+  2: {
+    id: 2,
+    key: 'tugas',
+    name: 'Tugas Lapangan',
+    accent: '#0A84FF',
+    badgeBg: '#0A84FF',
+    badgeFg: '#FFFFFF',
+    boxBg: 'rgba(15, 23, 42, 0.86)',
+    locked: []
+  },
+  3: {
+    id: 3,
+    key: 'inspeksi',
+    name: 'Inspeksi Saluran',
+    accent: '#FF9F0A',
+    badgeBg: '#FF9F0A',
+    badgeFg: '#0F172A',
+    boxBg: 'rgba(28, 28, 30, 0.88)',
+    locked: ['showCoords']
+  },
+  4: {
+    id: 4,
+    key: 'proyek',
+    name: 'Proyek',
+    accent: '#FACC15',
+    badgeBg: '#FACC15',
+    badgeFg: '#0F172A',
+    boxBg: 'rgba(15, 23, 42, 0.88)',
+    locked: []
+  },
+  5: {
+    id: 5,
+    key: 'patroli',
+    name: 'Patroli',
+    accent: '#FF3B30',
+    badgeBg: '#FF3B30',
+    badgeFg: '#FFFFFF',
+    boxBg: 'rgba(28, 28, 30, 0.90)',
+    locked: ['showTime', 'showCoords']
+  },
+  6: {
+    id: 6,
+    key: 'glass',
+    name: 'Dark Glass',
+    accent: '#38BDF8',
+    badgeBg: 'rgba(56, 189, 248, 0.22)',
+    badgeFg: '#E0F2FE',
+    boxBg: 'rgba(15, 23, 42, 0.62)',
+    locked: []
+  },
+  7: {
+    id: 7,
+    key: 'minimal',
+    name: 'Minimalis',
+    accent: '#30D158',
+    badgeBg: 'rgba(255, 255, 255, 0.92)',
+    badgeFg: '#0F172A',
+    boxBg: null,
+    locked: []
+  }
 };
 
 export const watermarkState = {
   theme: 1,
   elements: {
-    logo: true,
     showTime: true,
     showAddr: true,
     showCoords: true,
-    showWeather: false,
-    showNote: false,
-    showMap: false,
     showCompass: false,
+    showNote: false,
     showSmallLogo: false,
     noteText: ''
   },
-  logo: { imageObj: null, position: 'top-right', size: 64, opacity: 100 },
-  orientation: 'portrait'
+  logo: {
+    visible: true,
+    src: 'assets/img/logo-bbws.svg',
+    position: 'top-right', // 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+    size: 64,
+    opacity: 100,
+    stroke: true,
+    rounded: true,
+    imageObj: null
+  },
+  orientation: 'portrait' // 'portrait' | 'landscape-ccw' | 'landscape-cw' | 'upside-down'
 };
 
-export function initLogo() {
-  const img = new Image(); img.crossOrigin = 'anonymous';
-  img.onload = () => { watermarkState.logo.imageObj = img; };
-  img.src = 'assets/img/logo-bbws.svg';
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const radius = Array.isArray(r) ? r : [r, r, r, r];
+  const [tl, tr, br, bl] = radius.map((v) => Math.max(0, Number(v) || 0));
+
+  ctx.beginPath();
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);
+  if (tr > 0) ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+  else ctx.lineTo(x + w, y);
+
+  ctx.lineTo(x + w, y + h - br);
+  if (br > 0) ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+  else ctx.lineTo(x + w, y + h);
+
+  ctx.lineTo(x + bl, y + h);
+  if (bl > 0) ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+  else ctx.lineTo(x, y + h);
+
+  ctx.lineTo(x, y + tl);
+  if (tl > 0) ctx.quadraticCurveTo(x, y, x + tl, y);
+  else ctx.lineTo(x, y);
+
+  ctx.closePath();
 }
 
-function rr(ctx, x, y, w, h, r) {
-  if (typeof ctx.roundRect === 'function') { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); return; }
-  const radius = Array.isArray(r) ? r : [r, r, r, r];
-  ctx.beginPath(); ctx.moveTo(x + radius[0], y);
-  ctx.lineTo(x + w - radius[1], y); ctx.quadraticCurveTo(x + w, y, x + w, y + radius[1]);
-  ctx.lineTo(x + w, y + h - radius[2]); ctx.quadraticCurveTo(x + w, y + h, x + w - radius[2], y + h);
-  ctx.lineTo(x + radius[3], y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - radius[3]);
-  ctx.lineTo(x, y + radius[0]); ctx.quadraticCurveTo(x, y, x + radius[0], y); ctx.closePath();
+export function enforceTemplateLocks() {
+  const tpl = WATERMARK_TEMPLATES[watermarkState.theme] || WATERMARK_TEMPLATES[1];
+  const locked = tpl.locked || [];
+  if (locked.includes('showTime')) watermarkState.elements.showTime = true;
+  if (locked.includes('showCoords')) watermarkState.elements.showCoords = true;
+}
+
+export function saveWatermarkState() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        theme: watermarkState.theme,
+        elements: { ...watermarkState.elements },
+        logo: {
+          visible: watermarkState.logo.visible,
+          src: watermarkState.logo.src,
+          position: watermarkState.logo.position,
+          size: watermarkState.logo.size,
+          opacity: watermarkState.logo.opacity,
+          stroke: watermarkState.logo.stroke,
+          rounded: watermarkState.logo.rounded
+        }
+      })
+    );
+  } catch (_) {}
+}
+
+export function loadWatermarkState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed.theme && WATERMARK_TEMPLATES[parsed.theme]) {
+      watermarkState.theme = Number(parsed.theme);
+    }
+    if (parsed.elements && typeof parsed.elements === 'object') {
+      watermarkState.elements = { ...watermarkState.elements, ...parsed.elements };
+    }
+    if (parsed.logo && typeof parsed.logo === 'object') {
+      watermarkState.logo = {
+        ...watermarkState.logo,
+        ...parsed.logo,
+        imageObj: watermarkState.logo.imageObj
+      };
+    }
+    enforceTemplateLocks();
+  } catch (_) {}
+}
+
+export function initLogo(onLoaded) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    watermarkState.logo.imageObj = img;
+    if (typeof onLoaded === 'function') onLoaded(img);
+  };
+  img.onerror = () => {
+    watermarkState.logo.imageObj = null;
+  };
+  img.src = watermarkState.logo.src || 'assets/img/logo-bbws.svg';
+  watermarkState.logo.imageObj = img;
+}
+
+export function getCompassDirection(deg) {
+  const dirs = ['U', 'TL', 'T', 'TG', 'S', 'BD', 'B', 'BL'];
+  const normalized = ((Number(deg) % 360) + 360) % 360;
+  return dirs[Math.round(normalized / 45) % 8];
 }
 
 export function wrapText(ctx, text, maxWidth, maxLines = 3) {
-  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  const lines = []; let current = '';
+
+  const lines = [];
+  let currentLine = '';
+
   for (let i = 0; i < words.length; i++) {
-    const test = current ? current + ' ' + words[i] : words[i];
-    if (ctx.measureText(test).width > maxWidth && current) {
-      lines.push(current); current = words[i];
-      if (lines.length === maxLines - 1) { current = words.slice(i).join(' '); break; }
-    } else { current = test; }
+    const candidate = currentLine ? `${currentLine} ${words[i]}` : words[i];
+    if (ctx.measureText(candidate).width > maxWidth && currentLine) {
+      lines.push(currentLine);
+      currentLine = words[i];
+      if (lines.length === maxLines - 1) {
+        currentLine = words.slice(i).join(' ');
+        break;
+      }
+    } else {
+      currentLine = candidate;
+    }
   }
-  if (current) lines.push(current);
+
+  if (currentLine) lines.push(currentLine);
   return lines.slice(0, maxLines);
 }
 
-function drawRotatedVideo(ctx, canvas, video, rawW, rawH, orient) {
-  const isLandscape = (orient === 'landscape-ccw' || orient === 'landscape-cw');
-  let w = rawW, h = rawH;
-  if (isLandscape && rawW < rawH) { w = rawH; h = rawW; }
-  canvas.width = w; canvas.height = h;
+function drawVideoFrame(ctx, canvas, videoSource, rawW, rawH, orient, isFrontCamera = false) {
+  const isPhysLandscape = orient === 'landscape-ccw' || orient === 'landscape-cw';
+  const swapDimensions = isPhysLandscape && rawW < rawH;
 
-  ctx.save(); ctx.clearRect(0, 0, w, h);
-  if (orient === 'landscape-ccw') {
-    ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 2); ctx.drawImage(video, -rawW / 2, -rawH / 2, rawW, rawH);
-  } else if (orient === 'landscape-cw') {
-    ctx.translate(w / 2, h / 2); ctx.rotate(Math.PI / 2); ctx.drawImage(video, -rawW / 2, -rawH / 2, rawW, rawH);
-  } else if (orient === 'upside-down') {
-    ctx.translate(w / 2, h / 2); ctx.rotate(Math.PI); ctx.drawImage(video, -rawW / 2, -rawH / 2, rawW, rawH);
-  } else { ctx.drawImage(video, 0, 0, rawW, rawH); }
+  const w = swapDimensions ? rawH : rawW;
+  const h = swapDimensions ? rawW : rawH;
+
+  canvas.width = w;
+  canvas.height = h;
+
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  ctx.translate(w / 2, h / 2);
+
+  if (orient === 'landscape-ccw') ctx.rotate(-Math.PI / 2);
+  else if (orient === 'landscape-cw') ctx.rotate(Math.PI / 2);
+  else if (orient === 'upside-down') ctx.rotate(Math.PI);
+
+  if (isFrontCamera) ctx.scale(-1, 1);
+
+  ctx.drawImage(videoSource, -rawW / 2, -rawH / 2, rawW, rawH);
   ctx.restore();
+
   return { w, h };
 }
 
-function drawWatermark(ctx, w, h, pad, base, meta, userData, isLive = false) {
+function drawLogoLayer(ctx, w, h, pad, shortSide) {
+  const l = watermarkState.logo;
+  if (!l.visible || !l.imageObj || !l.imageObj.complete || l.imageObj.naturalWidth <= 0) {
+    return;
+  }
+
+  try {
+    const logoScale = (Number(l.size) || 64) / 64;
+    const sz = Math.max(24, Math.round(shortSide * 0.135 * logoScale));
+
+    let lx = w - sz - pad;
+    let ly = pad;
+
+    if (l.position === 'top-left') {
+      lx = pad;
+      ly = pad;
+    } else if (l.position === 'bottom-left') {
+      lx = pad;
+      ly = h - sz - pad;
+    } else if (l.position === 'bottom-right') {
+      lx = w - sz - pad;
+      ly = h - sz - pad;
+    }
+
+    const radius = l.rounded ? Math.round(sz * 0.16) : 0;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, Math.max(0.05, (Number(l.opacity) || 100) / 100));
+
+    drawRoundedRect(ctx, lx, ly, sz, sz, radius);
+    ctx.save();
+    ctx.clip();
+    ctx.drawImage(l.imageObj, lx, ly, sz, sz);
+    ctx.restore();
+
+    if (l.stroke) {
+      ctx.lineWidth = Math.max(2, Math.round(sz * 0.032));
+      ctx.strokeStyle = '#FFFFFF';
+      drawRoundedRect(ctx, lx, ly, sz, sz, radius);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  } catch (err) {
+    console.warn('Gagal menggambar logo:', err);
+  }
+}
+
+/**
+ * Menggambar blok tipografi unik sesuai template:
+ * - 'timemark': Jam besar tabular/mono + badge ID & progres
+ * - 'tugas': Judul besar TUGAS LAPANGAN + nama petugas/tugas menonjol
+ * - 'inspeksi': Header teknis INSPEKSI + jam besar + koordinat/kompas
+ * - 'proyek': Judul proyek besar + angka progres mencolok + strip aksen
+ * - 'patroli': Judul PATROLI + jam/status tegas + aksen merah
+ * - 'glass': Kaca gelap + jam besar ringan-kontras + garis aksen cyan
+ * - 'minimal': Tipografi bersih tanpa kotak penuh
+ */
+function drawWatermarkBlock(ctx, w, h, pad, base, userData = {}, meta = {}, isLive = false) {
+  enforceTemplateLocks();
+
   const tpl = WATERMARK_TEMPLATES[watermarkState.theme] || WATERMARK_TEMPLATES[1];
   const els = watermarkState.elements;
+
   const isLandscapePhoto = w > h;
-  const maxWmWidth = isLandscapePhoto ? Math.round(w * 0.65) : Math.round(w * 0.88);
-  
-  // Box style per template
-  let bgColor = null, borderLeft = null, borderColor = null, radius = Math.round(base * 0.45);
-  if (tpl.theme === 'pupr') { bgColor = 'rgba(30, 58, 138, 0.9)'; borderLeft = true; borderColor = '#F59E0B'; }
-  else if (tpl.theme === 'card') { bgColor = 'rgba(15, 23, 42, 0.88)'; }
-  else if (tpl.theme === 'absensi') { bgColor = 'rgba(250, 204, 21, 0.95)'; }
-  else if (tpl.theme === 'patroli') { bgColor = 'rgba(30, 64, 175, 0.9)'; }
-  else if (tpl.theme === 'tugas') { bgColor = 'rgba(51, 65, 85, 0.95)'; }
-  else if (tpl.theme === 'glass') { bgColor = 'rgba(15, 23, 42, 0.65)'; }
-  else if (tpl.theme === 'pribadi') { bgColor = 'rgba(16, 185, 129, 0.85)'; }
-  else if (tpl.theme === 'minimal') { bgColor = null; }
+  const maxWmWidth = isLandscapePhoto ? Math.round(w * 0.58) : Math.round(w * 0.88);
+  const hasBox = Boolean(tpl.boxBg);
+  const innerPad = hasBox ? Math.round(base * 0.55) : 4;
+  const textAreaWidth = Math.max(140, maxWmWidth - innerPad * 2 - Math.round(base * 0.6));
 
-  const innerPad = bgColor ? Math.round(base * 0.55) : 0;
-  const textAreaWidth = maxWmWidth - (innerPad * 2) - Math.round(base * 0.65);
+  const namaStr = String(userData.nama || meta.petugas_nama || '').trim();
+  const idStr = String(userData.id_pegawai || userData.id_petugas || meta.petugas_id || 'OPI-SP-1').trim();
+  const judulKonteks = String(meta.judul_tugas || meta.nama_saluran || meta.daerah_irigasi || '').trim();
+  const timeStr = String(meta.time_label || '--:--').trim();
+  const progStr = `${meta.mode ?? '0'}%`;
+  const dateStr = String(meta.date_label || '').trim();
+  const addrStr = String(meta.address || '').trim();
+  const coordsStr = String(meta.coords || '').trim();
+  const noteStr = els.showNote ? String(meta.note ?? els.noteText ?? '').trim() : '';
 
-  // Font setup
-  const fontBadge = `800 ${Math.round(base * 0.72)}px Inter, sans-serif`;
-  const fontDate = `700 ${Math.round(base * 0.66)}px Inter, sans-serif`;
-  const fontAddr = `500 ${Math.round(base * 0.58)}px Inter, sans-serif`;
-  const fontCoords = `700 ${Math.round(base * 0.58)}px "JetBrains Mono", monospace`;
-  const fontNote = `600 ${Math.round(base * 0.54)}px Inter, sans-serif`;
+  // Tipografi spesifik per template
+  const isHeroClockTpl = tpl.key === 'timemark' || tpl.key === 'glass' || tpl.key === 'minimal';
+  const isHeroTitleTpl = tpl.key === 'tugas' || tpl.key === 'proyek' || tpl.key === 'patroli' || tpl.key === 'inspeksi';
 
-  ctx.font = fontAddr; const addrLines = els.showAddr ? wrapText(ctx, meta.address, textAreaWidth, 3) : [];
-  ctx.font = fontNote; const noteLines = els.showNote ? wrapText(ctx, 'Ket: ' + els.noteText, textAreaWidth, 2) : [];
+  const heroTitleText =
+    tpl.key === 'tugas' ? (judulKonteks || 'TUGAS LAPANGAN') :
+    tpl.key === 'proyek' ? (judulKonteks || 'PROYEK IRIGASI') :
+    tpl.key === 'patroli' ? (judulKonteks || 'PATROLI SALURAN') :
+    tpl.key === 'inspeksi' ? (judulKonteks || 'INSPEKSI LAPANGAN') :
+    '';
 
-  const headerBannerH = tpl.header ? Math.round(base * 1.15) : 0;
-  const badgeRowH = Math.round(base * 1.32);
-  const lineH = Math.round(base * 0.76);
-  const footerH = Math.round(base * 0.74);
+  const heroClockFont =
+    tpl.key === 'timemark'
+      ? `800 ${Math.round(base * 1.45)}px "JetBrains Mono", "SF Mono", monospace`
+      : tpl.key === 'glass'
+      ? `700 ${Math.round(base * 1.32)}px Inter, sans-serif`
+      : `800 ${Math.round(base * 1.25)}px "JetBrains Mono", Inter, sans-serif`;
 
-  let contentH = 0;
-  if (els.showTime || tpl.badgeBg) contentH += badgeRowH + Math.round(base * 0.3);
-  if (els.showTime) contentH += lineH;
-  contentH += addrLines.length * lineH;
-  if (els.showCoords) contentH += lineH;
-  if (els.showMap) contentH += Math.round(base * 2.5); // Space untuk peta
-  if (els.showCompass) contentH += lineH;
-  contentH += noteLines.length * lineH;
-  contentH += footerH;
+  const heroTitleFont = `900 ${Math.round(base * 1.02)}px Inter, sans-serif`;
+  const subNameFont = `700 ${Math.round(base * 0.70)}px Inter, sans-serif`;
+  const badgeFont = `800 ${Math.round(base * 0.64)}px Inter, sans-serif`;
+  const dateFont = `700 ${Math.round(base * 0.62)}px Inter, sans-serif`;
+  const addrFont = `500 ${Math.round(base * 0.56)}px Inter, sans-serif`;
+  const coordsFont = `700 ${Math.round(base * 0.56)}px "JetBrains Mono", monospace`;
+  const noteFont = `600 ${Math.round(base * 0.54)}px Inter, sans-serif`;
+  const footerFont = `500 ${Math.round(base * 0.48)}px Inter, sans-serif`;
 
-  const wmTotalH = headerBannerH + (innerPad * 2) + contentH;
-  const wmY = h - wmTotalH - pad;
+  ctx.font = heroTitleFont;
+  const heroTitleLines = isHeroTitleTpl ? wrapText(ctx, heroTitleText, textAreaWidth, 2) : [];
+
+  ctx.font = addrFont;
+  const addrLines = els.showAddr && addrStr ? wrapText(ctx, addrStr, textAreaWidth, 3) : [];
+
+  ctx.font = noteFont;
+  const noteLines = noteStr ? wrapText(ctx, `Ket: ${noteStr}`, textAreaWidth, 2) : [];
+
+  const kickerH = Math.round(base * 0.65);
+  const heroClockH = els.showTime && isHeroClockTpl ? Math.round(base * 1.52) : 0;
+  const heroTitleH = heroTitleLines.length * Math.round(base * 1.12);
+  const nameLineH = namaStr ? Math.round(base * 0.82) : 0;
+  const metaPillRowH = Math.round(base * 1.05);
+  const dateLineH = els.showTime && dateStr ? Math.round(base * 0.80) : 0;
+  const addrLineH = Math.round(base * 0.74);
+  const hasCoordsRow = Boolean((els.showCoords && coordsStr) || els.showCompass);
+  const coordsLineH = hasCoordsRow ? Math.round(base * 0.78) : 0;
+  const noteLineH = Math.round(base * 0.70);
+  const footerLineH = Math.round(base * 0.70);
+
+  const contentH =
+    kickerH +
+    Math.round(base * 0.14) +
+    heroClockH +
+    heroTitleH +
+    nameLineH +
+    Math.round(base * 0.18) +
+    metaPillRowH +
+    Math.round(base * 0.22) +
+    dateLineH +
+    addrLines.length * addrLineH +
+    coordsLineH +
+    noteLines.length * noteLineH +
+    Math.round(base * 0.14) +
+    footerLineH;
+
+  const wmTotalH = innerPad * 2 + contentH;
   const wmX = pad;
+  const wmY = h - wmTotalH - pad;
+  const radius = Math.round(base * 0.48);
 
-  // BG Box
-  if (bgColor) {
-    ctx.save(); ctx.fillStyle = bgColor;
-    rr(ctx, wmX, wmY, maxWmWidth, wmTotalH, radius); ctx.fill();
-    
-    // Style Khusus Timemark PUPR (Garis Kuning Kiri)
-    if (borderLeft) {
-      ctx.fillStyle = borderColor;
-      rr(ctx, wmX, wmY, Math.round(base * 0.25), wmTotalH, [radius, 0, 0, radius]); ctx.fill();
-    }
+  if (hasBox) {
+    ctx.save();
+    ctx.fillStyle = tpl.boxBg;
+    drawRoundedRect(ctx, wmX, wmY, maxWmWidth, wmTotalH, radius);
+    ctx.fill();
+
+    // Garis aksen kiri tegas
+    ctx.fillStyle = tpl.accent;
+    drawRoundedRect(ctx, wmX, wmY, Math.max(5, Math.round(base * 0.20)), wmTotalH, [radius, 0, 0, radius]);
+    ctx.fill();
+    ctx.restore();
+  } else {
+    // Minimalis: garis aksen vertikal di sisi kiri blok teks
+    ctx.save();
+    ctx.strokeStyle = tpl.accent;
+    ctx.lineWidth = Math.max(4, Math.round(base * 0.14));
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(wmX + 4, wmY + 6);
+    ctx.lineTo(wmX + 4, wmY + wmTotalH - 6);
+    ctx.stroke();
     ctx.restore();
   }
 
-  // Header Banner
-  if (tpl.header) {
-    ctx.save(); ctx.fillStyle = tpl.accent;
-    rr(ctx, wmX, wmY, maxWmWidth, headerBannerH, [radius, radius, 0, 0]); ctx.fill();
-    ctx.fillStyle = '#FFF'; ctx.font = `800 ${Math.round(base * 0.48)}px Inter, sans-serif`; ctx.textBaseline = 'middle';
-    ctx.fillText(tpl.header, wmX + innerPad, wmY + headerBannerH / 2); ctx.restore();
+  let curX = wmX + innerPad + Math.round(base * 0.14);
+  let curY = wmY + innerPad;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.88)';
+  ctx.shadowBlur = Math.max(3, Math.round(base * 0.2));
+  ctx.shadowOffsetY = 1.5;
+
+  // 1. Kicker / Kategori Template
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = tpl.accent;
+  ctx.font = `800 ${Math.round(base * 0.48)}px Inter, sans-serif`;
+  ctx.fillText(tpl.name.toUpperCase(), curX, curY);
+  curY += kickerH + Math.round(base * 0.12);
+
+  // 2. Fokus Tipografi Utama (Jam Besar atau Judul Besar)
+  if (isHeroClockTpl && els.showTime) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = heroClockFont;
+    ctx.fillText(timeStr, curX, curY);
+    curY += heroClockH;
   }
 
-  let curX = wmX + innerPad; let curY = wmY + headerBannerH + innerPad;
-  ctx.save(); ctx.textBaseline = 'middle';
-  const bpx = Math.round(base * 0.42); const gap = Math.round(base * 0.24); const rad = Math.round(base * 0.22);
+  if (isHeroTitleTpl && heroTitleLines.length > 0) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = heroTitleFont;
+    heroTitleLines.forEach((line) => {
+      ctx.fillText(line, curX, curY);
+      curY += Math.round(base * 1.12);
+    });
+  }
 
-  // Row 1: ID / Time / Mode
-  if (els.showTime || tpl.badgeBg) {
-    ctx.font = fontBadge;
-    const idStr = userData.id_petugas || 'TAMU';
-    const idW = ctx.measureText(idStr).width + (bpx * 2);
-    ctx.fillStyle = tpl.badgeBg; rr(ctx, curX, curY, idW, badgeRowH, rad); ctx.fill();
-    ctx.fillStyle = tpl.badgeFg; ctx.fillText(idStr, curX + bpx, curY + badgeRowH / 2 + 1);
+  // Nama Petugas di bawah judul/jam
+  if (namaStr) {
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = subNameFont;
+    ctx.fillText(namaStr, curX, curY);
+    curY += nameLineH;
+  }
 
-    if (els.showTime) {
-      const timeX = curX + idW + gap;
-      const tStr = meta.time_label || '--:--';
-      ctx.font = fontBadge; const tW = ctx.measureText(tStr).width + (bpx * 2);
-      ctx.fillStyle = '#FFF'; rr(ctx, timeX, curY, tW, badgeRowH, rad); ctx.fill();
-      ctx.fillStyle = '#0F172A'; ctx.fillText(tStr, timeX + bpx, curY + badgeRowH / 2 + 1);
-      
-      const progX = timeX + tW + gap;
-      ctx.font = `800 ${Math.round(base * 0.62)}px Inter, sans-serif`;
-      const pStr = (meta.mode || '0') + '%';
-      const pW = ctx.measureText(pStr).width + Math.round(bpx * 1.6);
-      ctx.fillStyle = tpl.accent; rr(ctx, progX, curY, pW, badgeRowH, rad); ctx.fill();
-      ctx.fillStyle = '#FFF'; ctx.fillText(pStr, progX + Math.round(bpx * 0.8), curY + badgeRowH / 2 + 1);
+  curY += Math.round(base * 0.14);
+
+  // 3. Baris Badge: ID Petugas, Jam (jika judul besar), & Progres (%)
+  ctx.textBaseline = 'middle';
+  const badgeH = Math.round(base * 0.92);
+  const badgePadX = Math.round(base * 0.34);
+  const badgeGap = Math.round(base * 0.20);
+  const badgeRad = Math.round(base * 0.20);
+  let bx = curX;
+
+  ctx.font = badgeFont;
+  const idBoxW = ctx.measureText(idStr).width + badgePadX * 2;
+  ctx.fillStyle = tpl.badgeBg;
+  drawRoundedRect(ctx, bx, curY + badgeH / 2 - badgeH / 2, idBoxW, badgeH, badgeRad);
+  ctx.fill();
+  ctx.fillStyle = tpl.badgeFg;
+  ctx.fillText(idStr, bx + badgePadX, curY + badgeH / 2 + 1);
+  bx += idBoxW + badgeGap;
+
+  if (isHeroTitleTpl && els.showTime) {
+    const tBoxW = ctx.measureText(timeStr).width + badgePadX * 2;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    drawRoundedRect(ctx, bx, curY, tBoxW, badgeH, badgeRad);
+    ctx.fill();
+    ctx.fillStyle = '#0F172A';
+    ctx.fillText(timeStr, bx + badgePadX, curY + badgeH / 2 + 1);
+    bx += tBoxW + badgeGap;
+  }
+
+  const progBoxW = ctx.measureText(progStr).width + badgePadX * 2;
+  ctx.fillStyle = tpl.key === 'proyek' ? '#0A84FF' : '#30D158';
+  drawRoundedRect(ctx, bx, curY, progBoxW, badgeH, badgeRad);
+  ctx.fill();
+  ctx.fillStyle = tpl.key === 'proyek' ? '#FFFFFF' : '#0F172A';
+  ctx.fillText(progStr, bx + badgePadX, curY + badgeH / 2 + 1);
+
+  curY += metaPillRowH + Math.round(base * 0.20);
+
+  // 4. Tanggal, Alamat, Koordinat/Kompas, Catatan
+  ctx.textBaseline = 'top';
+
+  if (els.showTime && dateStr) {
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = dateFont;
+    ctx.fillText(dateStr, curX, curY);
+    curY += dateLineH;
+  }
+
+  if (addrLines.length > 0) {
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = addrFont;
+    addrLines.forEach((line) => {
+      ctx.fillText(line, curX, curY);
+      curY += addrLineH;
+    });
+  }
+
+  if (hasCoordsRow) {
+    ctx.fillStyle = '#FDE047';
+    ctx.font = coordsFont;
+    const parts = [];
+    if (els.showCoords && coordsStr) parts.push(coordsStr);
+    if (els.showCompass) {
+      const deg = Number(meta.heading || 0);
+      parts.push(`${deg}° ${getCompassDirection(deg)}`);
     }
-    curY += badgeRowH + Math.round(base * 0.3);
-  }
-  ctx.restore();
-
-  // Detail Text & Elemen Tambahan
-  const lineStartY = curY;
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = Math.max(3, Math.round(base * 0.2)); ctx.shadowOffsetY = 2;
-  
-  if (!bgColor) { // Jika minimalis, kasih garis aksen kiri
-    ctx.strokeStyle = tpl.accent; ctx.lineWidth = Math.max(3, Math.round(base * 0.12)); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(curX + 2, lineStartY + 2); ctx.lineTo(curX + 2, lineStartY + contentH - footerH - 8); ctx.stroke();
+    ctx.fillText(parts.join(' • '), curX, curY + 1);
+    curY += coordsLineH;
   }
 
-  const textX = curX + Math.round(base * 0.52); ctx.textBaseline = 'top';
-  
-  // Waktu & Tanggal
-  if (els.showTime) {
-    ctx.fillStyle = (tpl.theme === 'absensi') ? '#000' : '#FFF'; 
-    ctx.font = fontDate; ctx.fillText(meta.date_label || '', textX, curY); curY += lineH;
+  if (noteLines.length > 0) {
+    ctx.fillStyle = '#BAE6FD';
+    ctx.font = noteFont;
+    noteLines.forEach((line) => {
+      ctx.fillText(line, curX, curY + 1);
+      curY += noteLineH;
+    });
   }
 
-  // Alamat
-  if (els.showAddr) {
-    ctx.fillStyle = (tpl.theme === 'absensi') ? '#000' : '#F8FAFC'; 
-    ctx.font = fontAddr;
-    addrLines.forEach(l => { ctx.fillText(l, textX, curY); curY += lineH; });
-  }
+  curY += Math.round(base * 0.12);
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = footerFont;
 
-  // Koordinat
-  if (els.showCoords) {
-    ctx.fillStyle = (tpl.theme === 'absensi') ? '#1E3A8A' : '#FDE047'; 
-    ctx.font = fontCoords; 
-    let coordStr = meta.coords || '';
-    if (els.showCompass) coordStr += ` | ${meta.heading || 0}°`;
-    ctx.fillText(coordStr, textX, curY + 2); curY += lineH;
-  }
-
-  // Mini Peta (Placeholder)
-  if (els.showMap) {
-    ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(ctx, textX, curY, Math.round(base * 4), Math.round(base * 2), 4); ctx.fill();
-    ctx.fillStyle = '#94A3B8'; ctx.font = `500 ${Math.round(base * 0.4)}px Inter`; 
-    ctx.fillText('[ MAP PREVIEW ]', textX + 10, curY + 15);
-    curY += Math.round(base * 2.5);
-  }
-
-  // Catatan
-  if (els.showNote && noteLines.length > 0) {
-    ctx.fillStyle = (tpl.theme === 'absensi') ? '#333' : '#BAE6FD'; 
-    ctx.font = fontNote;
-    noteLines.forEach(l => { ctx.fillText(l, textX, curY + 2); curY += lineH; });
-  }
-
-  // Footer (Mini Logo & Text)
-  curY += Math.round(base * 0.1);
-  ctx.fillStyle = (tpl.theme === 'absensi') ? '#000' : '#E2E8F0'; 
-  ctx.font = `500 ${Math.round(base * 0.48)}px Inter, sans-serif`;
-  
-  if (els.showSmallLogo && watermarkState.logo?.imageObj && !isLive) {
-    const sz = Math.round(base * 0.7);
-    ctx.drawImage(watermarkState.logo.imageObj, curX, curY, sz, sz);
-    ctx.fillText('Timemark keaslian waktu & GPS', curX + sz + 6, curY + 2);
+  if (els.showSmallLogo && watermarkState.logo.imageObj && !isLive) {
+    const iconSz = Math.round(base * 0.62);
+    ctx.drawImage(watermarkState.logo.imageObj, curX, curY, iconSz, iconSz);
+    ctx.fillText('Timemark BBWS menjamin keaslian waktu & GPS', curX + iconSz + 6, curY + 1);
   } else {
-    ctx.fillText('✔ Timemark keaslian waktu & GPS', curX, curY);
+    ctx.fillText('✔ Timemark BBWS menjamin keaslian waktu & GPS', curX, curY);
   }
+
   ctx.restore();
 }
 
-export function renderWatermark(canvas, videoSource, rawW, rawH, userData, meta) {
+export function renderWatermark(canvas, videoSource, rawW, rawH, userData = {}, meta = {}, isFrontCamera = false) {
   const ctx = canvas.getContext('2d');
-  const { w, h } = drawRotatedVideo(ctx, canvas, videoSource, rawW, rawH, watermarkState.orientation);
+  const { w, h } = drawVideoFrame(
+    ctx,
+    canvas,
+    videoSource,
+    rawW,
+    rawH,
+    watermarkState.orientation,
+    isFrontCamera
+  );
+
   const shortSide = Math.min(w, h);
   const base = Math.max(24, Math.round(shortSide * 0.042));
   const pad = Math.round(shortSide * 0.036);
 
-  // Logo Utama
-  if (watermarkState.elements.logo && watermarkState.logo?.imageObj) {
-    const sz = Math.round(shortSide * 0.135 * (watermarkState.logo.size / 64)); 
-    let lx = w - sz - pad; let ly = pad;
-    if (watermarkState.logo.position === 'top-left') { lx = pad; ly = pad; }
-    else if (watermarkState.logo.position === 'bottom-left') { lx = pad; ly = h - sz - pad; }
-    else if (watermarkState.logo.position === 'bottom-right') { lx = w - sz - pad; ly = h - sz - pad; }
-    
-    ctx.save(); ctx.globalAlpha = watermarkState.logo.opacity / 100;
-    rr(ctx, lx, ly, sz, sz, Math.round(sz * 0.16)); ctx.clip();
-    ctx.drawImage(watermarkState.logo.imageObj, lx, ly, sz, sz); ctx.restore();
-    ctx.lineWidth = Math.max(2, Math.round(sz * 0.032)); ctx.strokeStyle = '#FFF'; rr(ctx, lx, ly, sz, sz, Math.round(sz * 0.16)); ctx.stroke();
-  }
+  drawLogoLayer(ctx, w, h, pad, shortSide);
+  drawWatermarkBlock(ctx, w, h, pad, base, userData, meta, false);
 
-  drawWatermark(ctx, w, h, pad, base, meta, userData);
-  return canvas.toDataURL('image/jpeg', 0.85);
+  return canvas.toDataURL('image/jpeg', 0.88);
 }
 
-export function renderTemplateThumbnail(tpl, tw = 200, th = 150) {
-  const cvs = document.createElement('canvas'); cvs.width = tw; cvs.height = th;
+export function renderTemplateThumbnail(tpl, tw = 220, th = 140) {
+  const cvs = document.createElement('canvas');
+  cvs.width = tw;
+  cvs.height = th;
   const ctx = cvs.getContext('2d');
-  // Sesuaikan warna background thumbnail dengan tema
-  let bgCol = '#334155'; 
-  if (tpl.theme === 'absensi') bgCol = '#FACC15';
-  else if (tpl.theme === 'pribadi') bgCol = '#10B981';
-  else if (tpl.theme === 'glass') bgCol = '#0EA5E9';
-  else if (tpl.theme === 'patroli') bgCol = '#1E40AF';
-  
-  ctx.fillStyle = bgCol; ctx.fillRect(0, 0, tw, th);
 
-  const pad = tw * 0.04; const boxW = tw * 0.65; const boxH = th * 0.55; const boxY = th - boxH - pad;
-  ctx.fillStyle = (tpl.theme === 'absensi') ? '#000' : '#FFF'; 
-  ctx.font = `bold ${tw * 0.08}px Inter`;
-  ctx.fillText(tpl.name, pad, th * 0.3);
-  
-  if (tpl.header) {
-    ctx.fillStyle = tpl.accent; rr(ctx, pad, boxY, boxW, th * 0.15, [tw * 0.03, tw * 0.03, 0, 0]); ctx.fill();
-    ctx.fillStyle = '#FFF'; ctx.font = `bold ${tw * 0.04}px Inter`; ctx.fillText(tpl.header, pad + tw * 0.02, boxY + th * 0.1);
+  const grad = ctx.createLinearGradient(0, 0, tw, th);
+  grad.addColorStop(0, '#334155');
+  grad.addColorStop(1, '#0F172A');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, tw, th);
+
+  const pad = Math.round(tw * 0.05);
+  const boxW = Math.round(tw * 0.86);
+  const boxH = Math.round(th * 0.62);
+  const boxY = th - boxH - pad;
+
+  if (tpl.boxBg) {
+    ctx.fillStyle = tpl.boxBg;
+    drawRoundedRect(ctx, pad, boxY, boxW, boxH, 8);
+    ctx.fill();
   }
-  ctx.fillStyle = (tpl.theme === 'absensi') ? '#000' : '#FFF'; 
-  ctx.font = `bold ${tw * 0.05}px Inter`;
-  ctx.fillText('09:30', pad + tw * 0.03, boxY + th * 0.28);
+
+  ctx.fillStyle = tpl.accent;
+  drawRoundedRect(ctx, pad, boxY, 4, boxH, [8, 0, 0, 8]);
+  ctx.fill();
+
+  const tx = pad + 10;
+  let ty = boxY + 8;
+
+  ctx.fillStyle = tpl.accent;
+  ctx.font = '800 8px Inter, sans-serif';
+  ctx.fillText(tpl.name.toUpperCase(), tx, ty);
+  ty += 12;
+
+  if (tpl.key === 'timemark' || tpl.key === 'glass' || tpl.key === 'minimal') {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 18px "JetBrains Mono", monospace';
+    ctx.fillText('06:45', tx, ty + 6);
+  } else {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 12px Inter, sans-serif';
+    ctx.fillText(tpl.name.toUpperCase(), tx, ty + 4);
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = '700 8px Inter, sans-serif';
+    ctx.fillText('06:45 • 100%', tx, ty + 20);
+  }
+
   return cvs;
 }
 
-export function renderLivePreviewToCanvas(canvas, meta) {
+export function renderLivePreviewToCanvas(canvas, meta = {}, userData = {}) {
   const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1; const rect = canvas.getBoundingClientRect();
-  const cw = Math.max(rect.width * dpr, 320); const ch = Math.round(cw * 1.33);
-  canvas.width = cw; canvas.height = ch;
-  const grad = ctx.createLinearGradient(0, 0, cw, ch); grad.addColorStop(0, '#475569'); grad.addColorStop(1, '#1e293b');
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, cw, ch);
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
 
-  const shortSide = Math.min(cw, ch); const base = Math.max(12, Math.round(shortSide * 0.042)); const pad = Math.round(shortSide * 0.036);
-  if (watermarkState.elements.logo && watermarkState.logo?.imageObj) {
-    const sz = Math.round(shortSide * 0.135 * (watermarkState.logo.size / 64)); 
-    let lx = cw - sz - pad; let ly = pad;
-    if (watermarkState.logo.position === 'top-left') { lx = pad; }
-    else if (watermarkState.logo.position === 'bottom-left') { lx = pad; ly = ch - sz - pad; }
-    else if (watermarkState.logo.position === 'bottom-right') { lx = cw - sz - pad; ly = ch - sz - pad; }
-    
-    ctx.save(); ctx.globalAlpha = watermarkState.logo.opacity / 100;
-    ctx.drawImage(watermarkState.logo.imageObj, lx, ly, sz, sz); ctx.restore();
-  }
-  drawWatermark(ctx, cw, ch, pad, base, meta, { id_petugas: meta.petugas_id }, true);
+  const cw = Math.max(Math.round((rect.width || 300) * dpr), 300);
+  const ch = Math.round(cw * 1.25);
+  canvas.width = cw;
+  canvas.height = ch;
+
+  const grad = ctx.createLinearGradient(0, 0, cw, ch);
+  grad.addColorStop(0, '#334155');
+  grad.addColorStop(1, '#0F172A');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, cw, ch);
+
+  const shortSide = Math.min(cw, ch);
+  const base = Math.max(14, Math.round(shortSide * 0.042));
+  const pad = Math.round(shortSide * 0.036);
+
+  drawLogoLayer(ctx, cw, ch, pad, shortSide);
+  drawWatermarkBlock(ctx, cw, ch, pad, base, userData, meta, true);
 }
