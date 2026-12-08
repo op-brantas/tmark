@@ -17,7 +17,7 @@ export const WATERMARK_TEMPLATES = {
   10: { id: 10, key: 'kerja', name: 'Catatan Kerja', accent: '#34D399', locked: [], wf: [0.88, 0.58] },
   11: { id: 11, key: 'visit', name: 'Kunjungan', accent: '#FACC15', locked: ['showTime'], wf: [0.80, 0.50] },
   // Template utama pegawai: foto progres 0/50/100. Waktu & koordinat wajib tampil.
-  12: { id: 12, key: 'progres', name: 'Progres Kerja ★', accent: '#30D158', locked: ['showTime', 'showCoords'], wf: [0.92, 0.62], progress: true }
+  12: { id: 12, key: 'progres', name: 'Progres Kerja ★', accent: '#30D158', locked: ['showTime', 'showCoords'], wf: [0.72, 0.45], progress: true }
 };
 
 // Urutan tampil di pemilih template (Progres Kerja selalu pertama)
@@ -448,41 +448,65 @@ const TPL = {
     const y = c.chips(x, p, [['Visit', '#FACC15', '#111827'], [D.time, '#F8FAFC', '#0F172A', true]], b * 0.95);
     stack(c, x, y, c.maxW - p * 2 - b * 0.4);
   },
-  // Template utama pegawai: header warna sesuai tahap (merah/oranye/hijau), angka % besar,
-  // bar 3 tahap, chip jam server + status GPS, dan baris status penguncian waktu.
+  // Template utama pegawai (gaya Kementerian PU): panel biru tua tipis, angka persen besar,
+  // jam server di kanan, "rel" 3 tahap sebagai ciri khas, dan teks lokasi seminimal mungkin
+  // supaya kondisi lapangan di foto tetap terlihat.
   progres(c) {
-    const { b, D, els } = c, tw = c.maxW, r = b * 0.5, x = b * 0.7;
-    const [col, fg] = D.pcol, hh = b * 3.4, w = tw - x * 2;
-    c.pw = 0; c.ph = b * 0.1;
-    c.rect(0, hh, tw, Math.max(0, c.H - hh), [0, 0, r, r], 'rgba(8,12,24,.92)');
-    c.rect(0, 0, tw, hh, [r, r, 0, 0], col);
-    c.text('PROGRES KERJA', x, b * 0.5, { s: b * 0.48, w: 800, c: fg });
-    c.text(D.stage, x, b * 1.1, { s: b * 0.95, w: 900, c: fg });
-    c.text(`FOTO KE-${D.slot || '-'} HARI INI`, x, b * 2.35, { s: b * 0.46, w: 700, c: fg });
-    const ns = b * 2.7, nw = c.mw(D.prog, ns, 900, true);
-    c.text(D.prog, tw - nw - x, (hh - ns) / 2 - ns * 0.08, { s: ns, w: 900, mono: true, c: fg });
+    const { b, D, els } = c, tw = c.maxW, r = b * 0.45, x = b * 0.8, w = tw - x * 2;
+    const AMBER = '#F9A21B', SOFT = 'rgba(241,245,249,.78)';
+    const st = ['0', '50', '100'].indexOf(D.mode);
+    c.sh = true; c.pw = 0; c.ph = b * 0.7;
+    c.track(tw, 0);
+    c.panel('rgba(8,24,56,.56)', r);
 
-    // bar 3 tahap
-    let y = hh + b * 0.6;
-    const gap = b * 0.25, sw = (w - gap * 2) / 3, st = ['0', '50', '100'].indexOf(D.mode);
-    [0, 1, 2].forEach((i) => c.rect(x + i * (sw + gap), y, sw, b * 0.34, b * 0.17, i <= st ? col : 'rgba(255,255,255,.2)'));
-    y += b * 0.5;
-    ['AWAL', 'PROSES', 'SELESAI'].forEach((t, i) => c.text(t, x + i * (sw + gap), y, { s: b * 0.4, w: 700, c: i <= st ? '#F8FAFC' : '#64748B' }));
-    y += b * 0.95;
+    // Baris 1: persen besar (kiri) + jam server (kanan)
+    let y = b * 0.7;
+    const ns = b * 2.5;
+    c.text(D.mode, x, y, { s: ns, w: 800 });
+    c.text('%', x + c.lw + b * 0.1, y + ns * 0.12, { s: b * 1.0, w: 700, c: AMBER });
+    const ts = b * 1.15, tws = c.mw(D.time, ts, 700, true), ws = b * 0.45, wws = c.mw('WIB', ws, 700);
+    c.text(D.time, x + w - tws, y + ns * 0.08, { s: ts, w: 700, mono: true });
+    c.text('WIB', x + w - wws, y + ns * 0.08 + ts * 1.2, { s: ws, w: 700, c: AMBER });
+    y += ns * 1.2 + b * 0.3;
 
-    // chip jam server + status GPS
-    const G = { ok: ['GPS AKTIF', '#30D158', '#052E16'], last: ['GPS TERAKHIR', '#FF9F0A', '#0F172A'], none: ['TANPA GPS', '#FF453A', '#FFFFFF'] }[D.gps] || ['TANPA GPS', '#FF453A', '#FFFFFF'];
-    y = c.chips(x, y, [[`${D.time} WIB`, '#FACC15', '#111827', true], [G[0], G[1], G[2]]], b * 0.7);
+    // Baris 2: rel tahap Awal - Proses - Selesai
+    const nr = b * 0.2, ry = y + nr;
+    const xs = [x + nr, x + w / 2, x + w - nr];
+    c.rect(xs[0], ry - b * 0.04, xs[2] - xs[0], b * 0.08, 0, 'rgba(255,255,255,.28)');
+    if (st > 0) c.rect(xs[0], ry - b * 0.04, xs[st] - xs[0], b * 0.08, 0, AMBER);
+    xs.forEach((cx, i) => {
+      if (i === st) c.rect(cx - nr * 1.7, ry - nr * 1.7, nr * 3.4, nr * 3.4, nr * 1.7, 'rgba(249,162,27,.35)');
+      c.rect(cx - nr, ry - nr, nr * 2, nr * 2, nr, i <= st ? AMBER : 'rgba(255,255,255,.45)');
+    });
+    const ly = ry + nr * 1.9, ls = b * 0.42;
+    ['Awal', 'Proses', 'Selesai'].forEach((t, i) => {
+      const tw2 = c.mw(t, ls, i === st ? 800 : 600);
+      const lx = i === 0 ? x : (i === 1 ? x + w / 2 - tw2 / 2 : x + w - tw2);
+      c.text(t, lx, ly, { s: ls, w: i === st ? 800 : 600, c: i === st ? '#FFFFFF' : 'rgba(255,255,255,.55)' });
+    });
+    y = ly + ls * 1.3 + b * 0.35;
+    c.rect(x, y, w, Math.max(1, b * 0.03), 0, 'rgba(255,255,255,.2)');
+    y += b * 0.4;
 
-    y = c.text(D.full, x, y, { s: b * 0.62, w: 700, c: '#F8FAFC' });
-    if (D.title) c.wrap(D.title, w, { s: b * 0.62, w: 800 }, 2).forEach((l) => { y = c.text(l, x, y, { s: b * 0.62, w: 800, c: '#E2E8F0' }); });
-    if (els.showAddr && D.addr) c.wrap(D.addr, w, { s: b * 0.54, w: 500 }, 3).forEach((l) => { y = c.text(l, x, y, { s: b * 0.54, w: 500, c: '#CBD5E1' }); });
-    if (D.geo) y = c.text(D.geo, x, y, { s: b * 0.54, w: 700, mono: true, c: D.gps === 'none' ? '#FF8A80' : '#FDE047' });
-    if (D.name) y = c.text('Petugas: ' + D.name, x, y, { s: b * 0.54, w: 600, c: '#E2E8F0' });
-    if (D.note) c.wrap('Ket: ' + D.note, w, { s: b * 0.54, w: 600 }, 2).forEach((l) => { y = c.text(l, x, y, { s: b * 0.54, w: 600, c: '#BAE6FD' }); });
-    y = c.text(D.server ? '✔ Waktu dikunci server' : '! Waktu perangkat (belum sinkron server)', x, y + b * 0.1, { s: b * 0.46, w: 600, c: D.server ? '#86EFAC' : '#FDBA74' });
-    c.rect(0, y + b * 0.15, tw, b * 0.24, [0, 0, r, r], col);
-    c.rect(0, 0, tw, y + b * 0.39, r, null, col, Math.max(2, b * 0.08));
+    // Baris 3: tanggal, petugas, lokasi (maks 2 baris), koordinat
+    y = c.text(D.full, x, y, { s: b * 0.58, w: 600, c: '#F1F5F9' });
+    if (D.name) y = c.text(D.name, x, y, { s: b * 0.5, w: 500, c: SOFT });
+    if (els.showAddr && D.addr) c.wrap(D.addr, w, { s: b * 0.5, w: 500 }, 2).forEach((l) => { y = c.text(l, x, y, { s: b * 0.5, w: 500, c: SOFT }); });
+    if (D.geo) y = c.text(D.geo, x, y, { s: b * 0.46, w: 600, mono: true, c: D.gps === 'none' ? '#FCA5A5' : '#FCD581' });
+    if (D.note) c.wrap('Ket: ' + D.note, w, { s: b * 0.5, w: 600 }, 2).forEach((l) => { y = c.text(l, x, y, { s: b * 0.5, w: 600, c: '#BAE6FD' }); });
+
+    // Baris 4: status penguncian (titik hijau/oranye/merah) + urutan foto hari ini
+    y += b * 0.15;
+    const ss = b * 0.42, d = b * 0.26, gp = { ok: ['GPS', '#4ADE80'], last: ['GPS terakhir', '#FB923C'], none: ['Tanpa GPS', '#F87171'] }[D.gps] || ['Tanpa GPS', '#F87171'];
+    const items = [[D.server ? 'Waktu server' : 'Waktu perangkat', D.server ? '#4ADE80' : '#FB923C'], gp];
+    let cx = x;
+    items.forEach(([t, col]) => {
+      c.rect(cx, y + ss * 0.38, d, d, d / 2, col);
+      c.text(t, cx + d + b * 0.2, y, { s: ss, w: 600, c: SOFT });
+      cx += d + b * 0.2 + c.lw + b * 0.7;
+    });
+    if (D.slot) { const t = `Foto ${D.slot}`, tw3 = c.mw(t, ss, 700); c.text(t, x + w - tw3, y, { s: ss, w: 700, c: '#FFFFFF' }); }
+    c.track(tw, y + ss * 1.3);
   }
 };
 
