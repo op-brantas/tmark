@@ -14,6 +14,11 @@
   </script>
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tambahkan Leaflet CSS & JS untuk Peta -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -31,12 +36,19 @@
     .ios-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-sec); margin-bottom: 6px; margin-left: 4px; }
     .ios-card { background: var(--bg-app-2); border-radius: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid var(--border-soft); padding: 20px; margin-bottom: 16px; }
     
-    /* Checkbox Anggota */
     .ios-check-item {
       display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px;
       background: var(--bg-app); border: 0.5px solid var(--border-soft); cursor: pointer;
     }
     .ios-check-item:has(input:checked) { background: var(--pupr-blue-soft); border-color: var(--pupr-blue); }
+
+    /* Style Tab Pilihan Lokasi */
+    .tab-btn { flex: 1; padding: 8px 0; font-size: 11px; font-weight: 700; border-radius: 10px; text-align: center; color: var(--text-sec); transition: all 0.2s; }
+    .tab-btn.active { background: var(--pupr-blue); color: #fff; }
+
+    /* Peta Leaflet */
+    #mapPicker { height: 200px; width: 100%; border-radius: 14px; z-index: 1; }
+    .leaflet-container { border-radius: 14px; }
   </style>
 </head>
 <body class="font-sans antialiased pb-[100px] bg-[var(--bg-app)] text-[var(--text-main)]">
@@ -65,7 +77,7 @@
   </div>
 
   <!-- ============================================================
-       MODAL BERI TUGAS (FULL FITUR)
+       MODAL BERI TUGAS
        ============================================================ -->
   <div id="modalTugas" class="hidden fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex-col justify-center items-center p-4">
     <div class="bg-[var(--bg-app-2)] w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl p-6 space-y-5 shadow-2xl">
@@ -92,7 +104,7 @@
         </div>
       </div>
 
-      <!-- 2. Pilih Anggota (Dinamis dari Database) -->
+      <!-- 2. Pilih Anggota -->
       <div>
         <label class="ios-label" id="lblAnggota">Pilih Anggota (Maks 1 untuk Individu)</label>
         <div id="listAnggota" class="max-h-40 overflow-y-auto space-y-2 border border-[var(--border-soft)] rounded-xl p-2 bg-[var(--bg-app)]">
@@ -106,7 +118,7 @@
         <textarea id="inpTugasDesk" rows="2" placeholder="Detail pekerjaan..." class="ios-input resize-none"></textarea>
       </div>
 
-      <!-- 4. Foto Bukti (Galeri / Kamera) -->
+      <!-- 4. Foto Bukti -->
       <div>
         <label class="ios-label">Foto Bukti Tugas</label>
         <div class="flex gap-3">
@@ -126,13 +138,51 @@
         </div>
       </div>
 
-      <!-- 5. Titik Lokasi (GPS) -->
-      <div>
-        <label class="ios-label">Titik Lokasi Tugas</label>
-        <button onclick="ambilLokasi()" class="w-full py-3 rounded-xl bg-[var(--bg-app)] border border-[var(--border-soft)] flex items-center justify-between px-4">
-          <span id="lblLokasi" class="text-xs font-semibold text-[var(--text-sec)]">Ambil Koordinat GPS</span>
-          <i data-lucide="map-pin" class="w-4 h-4 text-[var(--pupr-blue)]"></i>
-        </button>
+      <!-- 5. TITIK LOKASI (3 PILIHAN) -->
+      <div class="border-t border-[var(--border-soft)] pt-4">
+        <label class="ios-label mb-3">Titik Lokasi Tugas</label>
+        
+        <!-- Tab Pilihan -->
+        <div class="flex gap-1 bg-[var(--bg-app)] p-1 rounded-xl mb-3">
+          <button type="button" class="tab-btn active" id="tabAuto" onclick="switchLocTab('auto')">Otomatis GPS</button>
+          <button type="button" class="tab-btn" id="tabMaps" onclick="switchLocTab('maps')">Pilih dari Maps</button>
+          <button type="button" class="tab-btn" id="tabManual" onclick="switchLocTab('manual')">Input Manual</button>
+        </div>
+
+        <!-- Konten: Otomatis -->
+        <div id="locAuto" class="space-y-3">
+          <button onclick="ambilLokasiGPS()" class="w-full py-3 rounded-xl bg-[var(--bg-app)] border border-[var(--border-soft)] flex items-center justify-between px-4">
+            <span id="lblLokasiAuto" class="text-xs font-semibold text-[var(--text-sec)]">Ambil Koordinat GPS Saat Ini</span>
+            <i data-lucide="crosshair" class="w-4 h-4 text-[var(--pupr-blue)]"></i>
+          </button>
+        </div>
+
+        <!-- Konten: Maps -->
+        <div id="locMaps" class="hidden space-y-3">
+          <p class="text-[10px] text-[var(--text-sec)] text-center mb-1">Geser peta & ketuk untuk memilih titik.</p>
+          <div id="mapPicker"></div>
+        </div>
+
+        <!-- Konten: Manual -->
+        <div id="locManual" class="hidden space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="ios-label text-[10px]">Latitude</label>
+              <input type="number" step="any" id="inpLat" placeholder="-8.44..." class="ios-input text-xs">
+            </div>
+            <div>
+              <label class="ios-label text-[10px]">Longitude</label>
+              <input type="number" step="any" id="inpLng" placeholder="114.19..." class="ios-input text-xs">
+            </div>
+          </div>
+          <button onclick="simpanManual()" class="w-full py-2 rounded-xl bg-[var(--bg-app)] border border-[var(--border-soft)] text-xs font-bold">Simpan Koordinat Manual</button>
+        </div>
+
+        <!-- Hasil Koordinat Terpilih -->
+        <div id="resultLoc" class="hidden mt-3 p-3 rounded-xl bg-[var(--pupr-blue-soft)] border border-[var(--pupr-blue)] flex items-center justify-between">
+          <span id="lblResultLoc" class="text-xs font-bold text-[var(--pupr-blue)] font-mono">-</span>
+          <i data-lucide="check-circle" class="w-4 h-4 text-[var(--pupr-blue)]"></i>
+        </div>
       </div>
 
       <!-- Tombol Aksi -->
@@ -155,10 +205,12 @@
     let currentProfile = null;
     const client = initSupabase();
     
-    // State untuk form
+    // State
     let selectedFotoBase64 = null;
-    let selectedLokasi = null;
+    let selectedLokasi = null; // { lat, lng }
     let daftarPegawai = [];
+    let map = null; // Instance Leaflet
+    let marker = null; // Marker Leaflet
 
     (async function init() {
       if (window.lucide) lucide.createIcons();
@@ -194,8 +246,7 @@
       
       const role = currentProfile[COLUMNS.users.role];
       if (role === 'ppa' || role === 'pekarya') {
-        // Query kompleks: Hanya ambil tugas yang anggotanya adalah saya
-        // (Untuk sementara kita ambil semua, filter di JS)
+        // Filter di JS
       } else {
         query = query.eq('daerah_irigasi', currentProfile[COLUMNS.users.daerahIrigasi]);
       }
@@ -206,7 +257,6 @@
         return;
       }
 
-      // Filter di JS (sementara)
       let filtered = data;
       if (role === 'ppa' || role === 'pekarya') {
         filtered = data.filter(t => t.tugas_anggota?.some(a => a.id_petugas === currentProfile[COLUMNS.users.id]));
@@ -261,10 +311,21 @@
       selectedFotoBase64 = null;
       $('previewFoto').classList.add('hidden');
       selectedLokasi = null;
-      $('lblLokasi').innerText = 'Ambil Koordinat GPS';
+      
+      // Reset Lokasi Tab
+      switchLocTab('auto');
+      $('resultLoc').classList.add('hidden');
+      $('lblLokasiAuto').innerText = 'Ambil Koordinat GPS Saat Ini';
+      $('inpLat').value = '';
+      $('inpLng').value = '';
+      
+      // Hapus peta jika sudah ada
+      if (map) { map.remove(); map = null; marker = null; }
     }
 
-    // Load Pegawai dari D.I yang sama
+    // ==========================================
+    // LOAD ANGGOTA
+    // ==========================================
     async function loadAnggota() {
       const listEl = $('listAnggota');
       listEl.innerHTML = '<div class="text-xs text-center py-2">Memuat...</div>';
@@ -289,14 +350,92 @@
       `).join('');
     }
 
-    function toggleAnggota() {
+    window.toggleAnggota = function() {
       const jenis = $('inpTugasJenis').value;
       $('lblAnggota').innerText = jenis === 'Individu' 
         ? 'Pilih 1 Anggota (Wajib)' 
         : 'Pilih Anggota Kelompok (Bisa lebih dari 1)';
+    };
+
+    // ==========================================
+    // LOGIKA TITIK LOKASI (3 TAB)
+    // ==========================================
+    window.switchLocTab = function(tab) {
+      // Reset Class
+      ['auto', 'maps', 'manual'].forEach(t => {
+        $(`tab${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.remove('active');
+        $(`loc${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.add('hidden');
+      });
+
+      // Aktifkan Tab
+      $(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('active');
+      $(`loc${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove('hidden');
+
+      // Jika pilih Maps, inisialisasi peta
+      if (tab === 'maps' && !map) {
+        setTimeout(initMap, 100); // Beri waktu DOM render
+      }
+    };
+
+    // A. Otomatis GPS
+    window.ambilLokasiGPS = function() {
+      if (!navigator.geolocation) return toast('GPS tidak didukung', 'error');
+      
+      $('lblLokasiAuto').innerText = 'Mengambil koordinat...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLokasi(pos.coords.latitude, pos.coords.longitude);
+          $('lblLokasiAuto').innerText = 'Perbarui Koordinat GPS';
+          toast('Lokasi berhasil diambil', 'success');
+        },
+        (err) => {
+          $('lblLokasiAuto').innerText = 'Gagal ambil lokasi';
+          toast('Gagal GPS: ' + err.message, 'error');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    };
+
+    // B. Pilih dari Maps (Leaflet)
+    function initMap() {
+      if (map) return;
+      
+      // Default center: Jawa Timur
+      map = L.map('mapPicker').setView([-8.44, 114.19], 9);
+      
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      // Event klik pada peta
+      map.on('click', (e) => {
+        const { lat, lng } = e.latlng;
+        if (marker) map.removeLayer(marker);
+        marker = L.marker([lat, lng]).addTo(map);
+        setLokasi(lat, lng);
+      });
     }
 
-    // Handle Foto
+    // C. Input Manual
+    window.simpanManual = function() {
+      const lat = parseFloat($('inpLat').value);
+      const lng = parseFloat($('inpLng').value);
+      
+      if (isNaN(lat) || isNaN(lng)) return toast('Masukkan angka valid', 'error');
+      setLokasi(lat, lng);
+      toast('Koordinat manual disimpan', 'success');
+    };
+
+    // Fungsi Helper untuk menyimpan & menampilkan koordinat
+    function setLokasi(lat, lng) {
+      selectedLokasi = { lat, lng };
+      $('resultLoc').classList.remove('hidden');
+      $('lblResultLoc').innerText = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+    }
+
+    // ==========================================
+    // HANDLE FOTO
+    // ==========================================
     window.handleFoto = function(input) {
       const file = input.files[0];
       if (!file) return;
@@ -309,26 +448,9 @@
       reader.readAsDataURL(file);
     };
 
-    // Handle Lokasi
-    window.ambilLokasi = function() {
-      if (!navigator.geolocation) return toast('GPS tidak didukung', 'error');
-      
-      $('lblLokasi').innerText = 'Mengambil koordinat...';
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          selectedLokasi = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          $('lblLokasi').innerText = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
-          toast('Lokasi berhasil diambil', 'success');
-        },
-        (err) => {
-          $('lblLokasi').innerText = 'Gagal ambil lokasi';
-          toast('Gagal GPS: ' + err.message, 'error');
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    };
-
-    // Submit Tugas
+    // ==========================================
+    // SUBMIT TUGAS
+    // ==========================================
     window.submitTugas = async function() {
       const judul = $('inpTugasJudul').value.trim();
       const jenis = $('inpTugasJenis').value;
@@ -343,11 +465,10 @@
       btn.innerText = 'Mengirim...';
 
       try {
-        // 1. Upload Foto (jika ada) via GAS
+        // 1. Upload Foto (Simulasi)
         let fotoDriveId = null;
         if (selectedFotoBase64) {
-          // Simulasi upload ke GAS (di produksi, panggil fetch ke GAS)
-          // fotoDriveId = await uploadToGAS(selectedFotoBase64);
+          // Di produksi: fotoDriveId = await uploadToGAS(selectedFotoBase64);
           fotoDriveId = 'dummy_drive_id'; 
         }
 
@@ -359,13 +480,13 @@
           deskripsi: $('inpTugasDesk').value.trim() || null,
           daerah_irigasi: currentProfile[COLUMNS.users.daerahIrigasi],
           foto_bukti_drive_id: fotoDriveId,
-          koordinat_tugas: selectedLokasi,
+          koordinat_tugas: selectedLokasi, // Menyimpan { lat, lng }
           status: 'pending'
         }]).select().single();
 
         if (tugasErr) throw tugasErr;
 
-        // 3. Insert anggota ke tabel tugas_anggota
+        // 3. Insert Anggota
         const anggotaPayload = anggotaTerpilih.map(id => ({
           id_tugas: tugasData.id,
           id_petugas: id
