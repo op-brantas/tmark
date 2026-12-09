@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
   <title>Form Laporan - BBWS Brantas</title>
 
-  <!-- Default Awal: Light Mode (kecuali user pernah memilih Dark Mode) -->
+  <!-- Default Awal: Light Mode -->
   <script>
     (function() {
       const saved = localStorage.getItem('bbws_theme');
@@ -102,12 +102,13 @@
       -webkit-backdrop-filter: blur(8px);
     }
 
+    /* Desain Baru Checkbox dari Anda */
     .ios-check-item {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 11px 13px;
-      border-radius: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
       background: rgba(118, 118, 128, 0.06);
       border: 0.5px solid var(--border-soft);
       cursor: pointer;
@@ -117,7 +118,7 @@
       background: rgba(255, 255, 255, 0.06);
     }
     .ios-check-item:active {
-      transform: scale(0.96);
+      transform: scale(0.97);
     }
     .ios-check-item:has(.chk-kegiatan:checked) {
       background: var(--pupr-blue-soft);
@@ -127,11 +128,9 @@
 </head>
 <body class="font-sans antialiased">
 
-  <!-- Wadah Sidebar Desktop -->
   <div id="app-sidebar"></div>
 
   <div class="main-content lg:pl-[260px] transition-all duration-300">
-    <!-- Wadah Mobile Header -->
     <div id="app-header"></div>
 
     <main class="max-w-2xl mx-auto px-4 sm:px-6 pt-2 pb-10 sm:py-6 space-y-6">
@@ -202,7 +201,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="ios-label">ID Petugas</label>
-              <input type="text" id="inpIdPetugas" class="ios-input font-mono text-sm" readonly>
+              <input type="text" id="inpIdPetugas" class="ios-input font-mono text-sm opacity-70" readonly>
             </div>
             <div>
               <label class="ios-label">Metode Kerja *</label>
@@ -271,26 +270,30 @@
           </div>
         </div>
 
-        <!-- C. URAIAN KEGIATAN -->
+        <!-- C. URAIAN KEGIATAN (LENGKAP 20 ITEM) -->
         <div class="ios-card p-5 sm:p-6">
           <h3 class="section-title"><i data-lucide="list-checks" class="w-4 h-4"></i> C. Uraian Kegiatan</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label class="ios-check-item">
-              <input type="checkbox" value="Babat Rumput" class="w-4 h-4 accent-[#007AFF] chk-kegiatan rounded">
-              <span class="text-[13px] font-semibold">Babat Rumput</span>
-            </label>
-            <label class="ios-check-item">
-              <input type="checkbox" value="Menaikkan Sampah" class="w-4 h-4 accent-[#007AFF] chk-kegiatan rounded">
-              <span class="text-[13px] font-semibold">Menaikkan Sampah</span>
-            </label>
-            <label class="ios-check-item">
-              <input type="checkbox" value="Membersihkan Tanaman" class="w-4 h-4 accent-[#007AFF] chk-kegiatan rounded">
-              <span class="text-[13px] font-semibold">Membersihkan Tanaman Liar</span>
-            </label>
-            <label class="ios-check-item">
-              <input type="checkbox" value="Bersih Pintu Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan rounded">
-              <span class="text-[13px] font-semibold">Bersih Pintu Air</span>
-            </label>
+            <!-- 1 --> <label class="ios-check-item"><input type="checkbox" value="Babat Rumput" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Babat Rumput</span></label>
+            <!-- 2 --> <label class="ios-check-item"><input type="checkbox" value="Menaikkan Sampah di Saluran" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Menaikkan Sampah di Saluran</span></label>
+            <!-- 3 --> <label class="ios-check-item"><input type="checkbox" value="Membersihkan Tanaman Liar di Tanggul" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membersihkan Tanaman Liar di Tanggul</span></label>
+            <!-- 4 --> <label class="ios-check-item"><input type="checkbox" value="Membersihkan Sampah di Bangunan Pintu Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membersihkan Sampah di Bangunan Pintu Air</span></label>
+            <!-- 5 --> <label class="ios-check-item"><input type="checkbox" value="Melaksanakan Tugas Lain Dari Pimpinan" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Melaksanakan Tugas Lain Dari Pimpinan</span></label>
+            <!-- 6 --> <label class="ios-check-item"><input type="checkbox" value="Bersih Eceng Gondok di Sungai" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Bersih Eceng Gondok di Sungai</span></label>
+            <!-- 7 --> <label class="ios-check-item"><input type="checkbox" value="Merapikan Tanggul Dekat Bangunan" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Merapikan Tanggul Dekat Bangunan</span></label>
+            <!-- 8 --> <label class="ios-check-item"><input type="checkbox" value="Perbaikan Tanggul Saluran" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Perbaikan Tanggul Saluran</span></label>
+            <!-- 9 --> <label class="ios-check-item"><input type="checkbox" value="Memotong Pohon" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Memotong Pohon</span></label>
+            <!-- 10 --> <label class="ios-check-item"><input type="checkbox" value="Mengecat Ban Banan Saluran" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Mengecat Ban Banan Saluran</span></label>
+            <!-- 11 --> <label class="ios-check-item"><input type="checkbox" value="Gelontor Waled/Gali Sedimen" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Gelontor Waled/Gali Sedimen</span></label>
+            <!-- 12 --> <label class="ios-check-item"><input type="checkbox" value="Membersihkan Bangunan Ukur" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membersihkan Bangunan Ukur</span></label>
+            <!-- 13 --> <label class="ios-check-item"><input type="checkbox" value="Memberi Pelumas Pintu Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Memberi Pelumas Pintu Air</span></label>
+            <!-- 14 --> <label class="ios-check-item"><input type="checkbox" value="Memeriksa Kondisi Debit Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Memeriksa Kondisi Debit Air</span></label>
+            <!-- 15 --> <label class="ios-check-item"><input type="checkbox" value="Membantu Juru Mengatur Debit Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membantu Juru Mengatur Debit Air</span></label>
+            <!-- 16 --> <label class="ios-check-item"><input type="checkbox" value="Monitoring Bencana Banjir" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Monitoring Bencana Banjir</span></label>
+            <!-- 17 --> <label class="ios-check-item"><input type="checkbox" value="Mengikuti Bimtek" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Mengikuti Bimtek</span></label>
+            <!-- 18 --> <label class="ios-check-item"><input type="checkbox" value="Pengawasan Kontraktual/Swakelola" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Pengawasan Kontraktual/Swakelola</span></label>
+            <!-- 19 --> <label class="ios-check-item"><input type="checkbox" value="Melaksanakan Tugas dari Pimpinan" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Melaksanakan Tugas dari Pimpinan</span></label>
+            <!-- 20 --> <label class="ios-check-item"><input type="checkbox" value="Input Data SMOPI dan Monitoring Pengisian SMOPI" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Input Data SMOPI dan Monitoring Pengisian SMOPI</span></label>
           </div>
           <div class="mt-4">
             <label class="ios-label">Lainnya (Sebutkan)</label>
@@ -318,7 +321,6 @@
     </main>
   </div>
 
-  <!-- Wadah Bottom Nav Mobile -->
   <div id="app-bottom-nav"></div>
 
   <script type="module">
@@ -352,6 +354,7 @@
       loadDraft();
       await loadPhotosFromDB();
 
+      // Auto save draft saat mengetik
       document.querySelectorAll('.ios-input, .chk-kegiatan').forEach(el => {
         el.addEventListener('input', saveDraft);
         el.addEventListener('change', saveDraft);
