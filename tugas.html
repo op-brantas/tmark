@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Tugas Lapangan - BBWS Brantas</title>
+
+  <script>
+    (function() {
+      const saved = localStorage.getItem('bbws_theme');
+      const theme = saved === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['selector', '[data-theme="dark"]'],
+      theme: { extend: { fontFamily: { sans: ['-apple-system', 'Inter', 'sans-serif'] } } }
+    }
+  </script>
+  <link rel="stylesheet" href="assets/css/design-system.css">
+  
+  <style>
+    .ios-input { width: 100%; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border-soft); background: var(--bg-app-2); color: var(--text-main); font-size: 14px; font-weight: 500; }
+    .ios-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-sec); margin-bottom: 6px; margin-left: 4px; }
+    .ios-card { background: var(--bg-app-2); border-radius: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid var(--border-soft); padding: 20px; margin-bottom: 16px; }
+  </style>
+</head>
+<body class="font-sans antialiased pb-[100px] bg-[var(--bg-app)] text-[var(--text-main)]">
+
+  <div id="app-sidebar"></div>
+  <div class="main-content lg:pl-[260px] transition-all duration-300">
+    <div id="app-header"></div>
+
+    <main class="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="text-2xl font-extrabold text-[var(--text-main)] tracking-tight">Daftar Tugas</h1>
+          <p class="text-[13px] font-medium text-[var(--text-sec)] mt-1">Tugas Individu & Kelompok.</p>
+        </div>
+        <!-- Tombol Beri Tugas (Hanya muncul untuk Staf Pengamat / Pimpinan) -->
+        <button id="btnBeriTugas" class="hidden ios-tap px-4 py-2 rounded-xl bg-[var(--pupr-blue)] text-white font-bold text-sm shadow-md">
+          <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i> Beri Tugas
+        </button>
+      </div>
+
+      <!-- Daftar Tugas -->
+      <div id="tugasList" class="space-y-4">
+        <!-- Diisi oleh JS -->
+      </div>
+
+    </main>
+  </div>
+
+  <!-- MODAL BERI TUGAS -->
+  <div id="modalTugas" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex-col justify-center items-center p-4">
+    <div class="bg-[var(--bg-app)] w-full max-w-md rounded-2xl p-6 space-y-4">
+      <h3 class="text-lg font-extrabold text-[var(--text-main)]">Beri Tugas Baru</h3>
+      
+      <div>
+        <label class="ios-label">Judul Tugas *</label>
+        <input type="text" id="inpTugasJudul" placeholder="Cth: Perbaikan Tanggul Jebol" class="ios-input">
+      </div>
+      
+      <div>
+        <label class="ios-label">Jenis Tugas *</label>
+        <select id="inpTugasJenis" class="ios-input">
+          <option value="Individu">Individu</option>
+          <option value="Kelompok">Kelompok / Giat Kerja</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="ios-label">Deskripsi Singkat</label>
+        <textarea id="inpTugasDesk" rows="2" placeholder="Instruksi pekerjaan..." class="ios-input resize-none"></textarea>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeModalTugas()" class="flex-1 py-3 rounded-xl bg-[var(--bg-app-2)] font-bold text-sm">Batal</button>
+        <button onclick="submitTugas()" class="flex-1 py-3 rounded-xl bg-[var(--pupr-blue)] text-white font-bold text-sm">Kirim Tugas</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-bottom-nav"></div>
+
+  <script type="module">
+    import { checkSession, initSupabase } from './assets/js/supabase.js';
+    import { toast } from './assets/js/ui.js';
+    import { renderLayout } from './assets/js/layout.js';
+    import { COLUMNS } from './assets/js/config.js';
+
+    const $ = (id) => document.getElementById(id);
+    let currentProfile = null;
+    const client = initSupabase();
+
+    (async function init() {
+      if (window.lucide) lucide.createIcons();
+
+      const session = await checkSession();
+      if (!session || !session.profile) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      currentProfile = session.profile;
+      renderLayout('tugas', 'Daftar Tugas', currentProfile);
+
+      // Cek Role: Jika Staf Pengamat / Pimpinan / Admin, tampilkan tombol Beri Tugas
+      const role = currentProfile[COLUMNS.users.role];
+      if (['staf_pengamat', 'pimpinan', 'admin'].includes(role)) {
+        $('btnBeriTugas').classList.remove('hidden');
+      }
+
+      // Load Data Tugas dari Supabase
+      await loadTugas();
+    })();
+
+    async function loadTugas() {
+      const listEl = $('tugasList');
+      listEl.innerHTML = '<div class="text-center py-6 text-sm text-[var(--text-sec)]">Memuat tugas...</div>';
+
+      // Query: Ambil tugas di mana id_penerima = currentProfile.id_petugas
+      // ATAU (jika staf pengamat/pimpinan) ambil semua tugas di D.I-nya
+      let query = client.from('tugas').select('*').order('created_at', { ascending: false });
+      
+      const role = currentProfile[COLUMNS.users.role];
+      if (role === 'ppa' || role === 'pekarya') {
+        query = query.eq('id_penerima', currentProfile[COLUMNS.users.id]);
+      } else {
+        // Staf Pengamat melihat tugas di D.I-nya
+        query = query.eq('daerah_irigasi', currentProfile[COLUMNS.users.daerahIrigasi]);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        listEl.innerHTML = '<div class="text-center py-6 text-sm text-red-500">Gagal memuat tugas.</div>';
+        return;
+      }
+
+      if (data.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-6 text-sm text-[var(--text-sec)]">Belum ada tugas.</div>';
+        return;
+      }
+
+      listEl.innerHTML = data.map(t => {
+        const badgeColor = t.jenis_tugas === 'Kelompok' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700';
+        return `
+          <div class="ios-card">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${badgeColor}">${t.jenis_tugas}</span>
+                <h3 class="text-base font-bold text-[var(--text-main)] mt-1">${t.judul_tugas}</h3>
+              </div>
+              <span class="text-[11px] font-bold text-[var(--text-sec)]">${t.tanggal_diberikan}</span>
+            </div>
+            <p class="text-[13px] text-[var(--text-sec)] mt-2">${t.deskripsi || '-'}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // MODAL BERI TUGAS
+    // ==========================================
+    $('btnBeriTugas').addEventListener('click', () => {
+      $('modalTugas').classList.remove('hidden');
+      $('modalTugas').classList.add('flex');
+    });
+
+    window.closeModalTugas = function() {
+      $('modalTugas').classList.add('hidden');
+      $('modalTugas').classList.remove('flex');
+    };
+
+    window.submitTugas = async function() {
+      const judul = $('inpTugasJudul').value.trim();
+      if (!judul) return toast('Judul tugas wajib diisi', 'error');
+
+      const payload = {
+        id_pemberi: currentProfile[COLUMNS.users.id],
+        id_penerima: null, // Nanti bisa diisi ID PPA jika spesifik
+        jenis_tugas: $('inpTugasJenis').value,
+        judul_tugas: judul,
+        deskripsi: $('inpTugasDesk').value.trim() || null,
+        daerah_irigasi: currentProfile[COLUMNS.users.daerahIrigasi]
+      };
+
+      const { error } = await client.from('tugas').insert([payload]);
+      if (error) return toast('Gagal membuat tugas: ' + error.message, 'error');
+
+      toast('✅ Tugas berhasil dikirim!', 'success');
+      closeModalTugas();
+      await loadTugas();
+    };
+  </script>
+</body>
+</html>
