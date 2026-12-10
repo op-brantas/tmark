@@ -5,7 +5,7 @@ const STORE_PHOTOS = 'photos';
 const STORE_QUEUE = 'upload_queue';
 const MAX_TRIES = 10;
 
-const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwtrtqcocpYEFq1IK0arNzj0WHw5w8jSf7XJqMyAPHVt6c5XJ4uJaVF-yNrh3ekMfiwgQ/exec'; // Ganti jika URL GAS berubah
+const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwsvp4PLNRlyn3YwEPDk35bww9hbKDzjRF5ckeLPY_MEz5FBug2RJApqoxsAUU2RfLOXA/exec'; // Ganti jika URL GAS berubah
 
 const wibDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
 const photoId = (kind, mode, eventId) => (kind === 'progress' || !kind ? String(mode) : `${kind}_${eventId}`);
