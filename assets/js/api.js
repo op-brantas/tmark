@@ -79,7 +79,7 @@ export async function deletePegawai(idPetugas) {
 // ------------------------------------------------------------
 export async function getLaporanByPetugas(idPetugas) {
   const { data, error } = await client()
-    .from(TABLES.laporan)
+    .from('v_laporan_foto') // <-- Baca dari VIEW, bukan tabel 'laporan'
     .select('*')
     .eq('id_petugas', idPetugas)
     .order('created_at', { ascending: false });
