@@ -594,3 +594,6 @@ a:focus:not(:focus-visible) { outline: none; }
   }
   body { opacity: 1; animation: none; }
 }
+
+:root { --separator: var(--border-strong); }
+.ios-input { font-size: 16px !important; }
