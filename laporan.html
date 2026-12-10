@@ -3,140 +3,51 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
   <title>Form Laporan - BBWS Brantas</title>
 
-  <!-- Default Awal: Light Mode -->
   <script>
     (function() {
       const saved = localStorage.getItem('bbws_theme');
       const theme = saved === 'dark' ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', theme);
-      const meta = document.getElementById('metaThemeColor');
-      if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
     })();
   </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  
   <script>
     tailwind.config = {
       darkMode: ['selector', '[data-theme="dark"]'],
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'],
-            mono: ['"SF Mono"', 'JetBrains Mono', 'monospace']
-          }
-        }
-      }
+      theme: { extend: { fontFamily: { sans: ['-apple-system', 'Inter', 'sans-serif'] } } }
     }
   </script>
-
   <link rel="stylesheet" href="assets/css/design-system.css">
-  
-  <style>
-    .section-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--text-main);
-      border-bottom: 0.5px solid var(--border-soft);
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-    }
-    .section-title i {
-      color: var(--pupr-blue);
-    }
 
-    .photo-thumb {
-      aspect-ratio: 3/4;
-      border-radius: 16px;
-      overflow: hidden;
-      position: relative;
-      background: rgba(118, 118, 128, 0.08);
-      border: 1.5px dashed var(--border-strong);
-      cursor: pointer;
-      transition: transform 0.25s var(--tactile-curve), border-color 0.2s ease;
-    }
-    .photo-thumb:active {
-      transform: scale(0.94);
-    }
-    .photo-thumb.filled {
-      border: 0.5px solid var(--border-soft);
-      border-style: solid;
-    }
-    .photo-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .photo-status {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      padding: 3px 8px;
-      border-radius: 9999px;
-      font-size: 10px;
-      font-weight: 700;
-      color: #FFFFFF;
-      z-index: 5;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-    }
+  <style>
+    .section-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--text-main); border-bottom: 0.5px solid var(--border-soft); padding-bottom: 10px; margin-bottom: 14px; }
+    .section-title i { color: var(--pupr-blue); }
+    .photo-thumb { aspect-ratio: 3/4; border-radius: 16px; overflow: hidden; position: relative; background: rgba(118, 118, 128, 0.08); border: 1.5px dashed var(--border-strong); cursor: pointer; transition: transform 0.25s var(--tactile-curve), border-color 0.2s ease; }
+    .photo-thumb:active { transform: scale(0.94); }
+    .photo-thumb.filled { border: 0.5px solid var(--border-soft); border-style: solid; }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-status { position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 9999px; font-size: 10px; font-weight: 700; color: #FFFFFF; z-index: 5; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
     .status-uploaded { background: #34C759; }
     .status-pending { background: #FF9F0A; }
-    .status-empty {
-      background: rgba(28, 28, 30, 0.65);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    /* Desain Baru Checkbox dari Anda */
-    .ios-check-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(118, 118, 128, 0.06);
-      border: 0.5px solid var(--border-soft);
-      cursor: pointer;
-      transition: transform 0.2s var(--tactile-curve), background-color 0.2s ease, border-color 0.2s ease;
-    }
-    [data-theme="dark"] .ios-check-item {
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .ios-check-item:active {
-      transform: scale(0.97);
-    }
-    .ios-check-item:has(.chk-kegiatan:checked) {
-      background: var(--pupr-blue-soft);
-      border-color: var(--pupr-blue);
-    }
+    .status-empty { background: rgba(28, 28, 30, 0.65); backdrop-filter: blur(8px); }
   </style>
 </head>
 <body class="font-sans antialiased">
 
   <div id="app-sidebar"></div>
-
   <div class="main-content lg:pl-[260px] transition-all duration-300">
     <div id="app-header"></div>
 
     <main class="max-w-2xl mx-auto px-4 sm:px-6 pt-2 pb-10 sm:py-6 space-y-6">
       
-      <!-- Judul Halaman -->
-      <div>
+      <!-- Judul (Large Title di HP, biasa di Desktop) -->
+      <div id="largeTitleBlock" class="large-title-anim">
         <div class="flex items-center gap-2">
           <h1 class="text-[26px] sm:text-3xl font-extrabold text-[var(--text-main)] tracking-tight">Form Laporan</h1>
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--pupr-blue-soft)] text-[var(--pupr-blue)]">Lapkin</span>
@@ -144,7 +55,6 @@
         <p class="text-[13px] font-medium text-[var(--text-sec)] mt-1">Isi detail pekerjaan sesuai kondisi lapangan.</p>
       </div>
 
-      <!-- Peringatan Foto -->
       <div id="photoWarning" class="hidden ios-card p-4 border border-[#FF9F0A]/40 bg-[#FF9F0A]/10 flex items-start gap-3">
         <div class="w-8 h-8 rounded-xl bg-[#FF9F0A] text-white flex items-center justify-center shrink-0 mt-0.5">
           <i data-lucide="alert-circle" class="w-4 h-4"></i>
@@ -157,13 +67,12 @@
 
       <form id="formLaporan" class="space-y-6">
         
-        <!-- DOKUMENTASI FOTO -->
+        <!-- Dokumentasi Foto -->
         <div class="ios-card p-5 space-y-3">
           <div class="flex justify-between items-center">
             <label class="ios-label mb-0">Dokumentasi Progres (Wajib)</label>
             <span id="photoStatusText" class="text-xs font-bold text-[var(--pupr-blue)] tabular-nums">0/3 Terisi</span>
           </div>
-
           <div class="grid grid-cols-3 gap-3">
             <div class="photo-thumb" id="thumb0" onclick="goToCamera(0)">
               <div class="photo-placeholder w-full h-full flex flex-col items-center justify-center text-[var(--text-sec)]">
@@ -173,7 +82,6 @@
               <img class="photo-preview hidden" alt="Foto 0%">
               <span class="photo-status status-empty" id="status0">0%</span>
             </div>
-
             <div class="photo-thumb" id="thumb50" onclick="goToCamera(50)">
               <div class="photo-placeholder w-full h-full flex flex-col items-center justify-center text-[var(--text-sec)]">
                 <i data-lucide="camera" class="w-6 h-6 mb-1"></i>
@@ -182,7 +90,6 @@
               <img class="photo-preview hidden" alt="Foto 50%">
               <span class="photo-status status-empty" id="status50">50%</span>
             </div>
-
             <div class="photo-thumb" id="thumb100" onclick="goToCamera(100)">
               <div class="photo-placeholder w-full h-full flex flex-col items-center justify-center text-[var(--text-sec)]">
                 <i data-lucide="camera" class="w-6 h-6 mb-1"></i>
@@ -194,70 +101,29 @@
           </div>
         </div>
 
-        <!-- A. IDENTITAS & LOKASI -->
+        <!-- A. Identitas & Lokasi -->
         <div class="ios-card p-5 sm:p-6 space-y-5">
           <h3 class="section-title"><i data-lucide="map-pin" class="w-4 h-4"></i> A. Identitas & Lokasi</h3>
-          
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="ios-label">ID Petugas</label>
-              <input type="text" id="inpIdPetugas" class="ios-input font-mono text-sm opacity-70" readonly>
-            </div>
-            <div>
-              <label class="ios-label">Metode Kerja *</label>
-              <select id="inpMetode" class="ios-input">
-                <option value="Individu">Individu</option>
-                <option value="Giat Kerja">Kelompok / Giat Kerja</option>
-              </select>
-            </div>
+            <div><label class="ios-label">ID Petugas</label><input type="text" id="inpIdPetugas" class="ios-input font-mono text-sm opacity-70" readonly></div>
+            <div><label class="ios-label">Metode Kerja *</label><select id="inpMetode" class="ios-input"><option value="Individu">Individu</option><option value="Giat Kerja">Kelompok / Giat Kerja</option></select></div>
           </div>
-
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="ios-label">Daerah Irigasi *</label>
-              <input type="text" id="inpDI" placeholder="Ketik nama D.I..." class="ios-input" list="historiDI">
-              <datalist id="historiDI"></datalist>
-            </div>
-            <div>
-              <label class="ios-label">Kejuron *</label>
-              <input type="text" id="inpKejuron" placeholder="Ketik nama Kejuron..." class="ios-input" list="historiKejuron">
-              <datalist id="historiKejuron"></datalist>
-            </div>
+            <div><label class="ios-label">Daerah Irigasi *</label><input type="text" id="inpDI" required placeholder="Ketik nama D.I..." class="ios-input" list="historiDI"><datalist id="historiDI"></datalist></div>
+            <div><label class="ios-label">Kejuron *</label><input type="text" id="inpKejuron" required placeholder="Ketik nama Kejuron..." class="ios-input" list="historiKejuron"><datalist id="historiKejuron"></datalist></div>
           </div>
-
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="ios-label">Nama Saluran *</label>
-              <input type="text" id="inpSaluran" placeholder="Ketik nama saluran..." class="ios-input" list="historiSaluran">
-              <datalist id="historiSaluran"></datalist>
-            </div>
-            <div>
-              <label class="ios-label">Nama Bangunan</label>
-              <input type="text" id="inpBangunan" placeholder="Ketik nama bangunan..." class="ios-input" list="historiBangunan">
-              <datalist id="historiBangunan"></datalist>
-            </div>
+            <div><label class="ios-label">Nama Saluran *</label><input type="text" id="inpSaluran" required placeholder="Ketik nama saluran..." class="ios-input" list="historiSaluran"><datalist id="historiSaluran"></datalist></div>
+            <div><label class="ios-label">Nama Bangunan</label><input type="text" id="inpBangunan" placeholder="Ketik nama bangunan..." class="ios-input" list="historiBangunan"><datalist id="historiBangunan"></datalist></div>
           </div>
-
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label class="ios-label">Desa/Kelurahan *</label>
-              <input type="text" id="inpDesa" placeholder="Ketik desa..." class="ios-input" list="historiDesa">
-              <datalist id="historiDesa"></datalist>
-            </div>
-            <div>
-              <label class="ios-label">Kecamatan *</label>
-              <input type="text" id="inpKecamatan" placeholder="Ketik kecamatan..." class="ios-input" list="historiKecamatan">
-              <datalist id="historiKecamatan"></datalist>
-            </div>
-            <div>
-              <label class="ios-label">Kabupaten *</label>
-              <input type="text" id="inpKabupaten" placeholder="Ketik kabupaten..." class="ios-input" list="historiKabupaten">
-              <datalist id="historiKabupaten"></datalist>
-            </div>
+            <div><label class="ios-label">Desa/Kelurahan *</label><input type="text" id="inpDesa" required placeholder="Ketik desa..." class="ios-input" list="historiDesa"><datalist id="historiDesa"></datalist></div>
+            <div><label class="ios-label">Kecamatan *</label><input type="text" id="inpKecamatan" required placeholder="Ketik kecamatan..." class="ios-input" list="historiKecamatan"><datalist id="historiKecamatan"></datalist></div>
+            <div><label class="ios-label">Kabupaten *</label><input type="text" id="inpKabupaten" required placeholder="Ketik kabupaten..." class="ios-input" list="historiKabupaten"><datalist id="historiKabupaten"></datalist></div>
           </div>
         </div>
 
-        <!-- B. VOLUME PEKERJAAN -->
+        <!-- B. Volume -->
         <div class="ios-card p-5 sm:p-6">
           <h3 class="section-title"><i data-lucide="ruler" class="w-4 h-4"></i> B. Volume Pekerjaan</h3>
           <div class="grid grid-cols-2 gap-4">
@@ -270,30 +136,30 @@
           </div>
         </div>
 
-        <!-- C. URAIAN KEGIATAN (LENGKAP 20 ITEM) -->
+        <!-- C. Uraian Kegiatan (Lengkap 20 item, pakai .ios-check-item) -->
         <div class="ios-card p-5 sm:p-6">
           <h3 class="section-title"><i data-lucide="list-checks" class="w-4 h-4"></i> C. Uraian Kegiatan</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <!-- 1 --> <label class="ios-check-item"><input type="checkbox" value="Babat Rumput" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Babat Rumput</span></label>
-            <!-- 2 --> <label class="ios-check-item"><input type="checkbox" value="Menaikkan Sampah di Saluran" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Menaikkan Sampah di Saluran</span></label>
-            <!-- 3 --> <label class="ios-check-item"><input type="checkbox" value="Membersihkan Tanaman Liar di Tanggul" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membersihkan Tanaman Liar di Tanggul</span></label>
-            <!-- 4 --> <label class="ios-check-item"><input type="checkbox" value="Membersihkan Sampah di Bangunan Pintu Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membersihkan Sampah di Bangunan Pintu Air</span></label>
-            <!-- 5 --> <label class="ios-check-item"><input type="checkbox" value="Melaksanakan Tugas Lain Dari Pimpinan" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Melaksanakan Tugas Lain Dari Pimpinan</span></label>
-            <!-- 6 --> <label class="ios-check-item"><input type="checkbox" value="Bersih Eceng Gondok di Sungai" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Bersih Eceng Gondok di Sungai</span></label>
-            <!-- 7 --> <label class="ios-check-item"><input type="checkbox" value="Merapikan Tanggul Dekat Bangunan" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Merapikan Tanggul Dekat Bangunan</span></label>
-            <!-- 8 --> <label class="ios-check-item"><input type="checkbox" value="Perbaikan Tanggul Saluran" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Perbaikan Tanggul Saluran</span></label>
-            <!-- 9 --> <label class="ios-check-item"><input type="checkbox" value="Memotong Pohon" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Memotong Pohon</span></label>
-            <!-- 10 --> <label class="ios-check-item"><input type="checkbox" value="Mengecat Ban Banan Saluran" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Mengecat Ban Banan Saluran</span></label>
-            <!-- 11 --> <label class="ios-check-item"><input type="checkbox" value="Gelontor Waled/Gali Sedimen" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Gelontor Waled/Gali Sedimen</span></label>
-            <!-- 12 --> <label class="ios-check-item"><input type="checkbox" value="Membersihkan Bangunan Ukur" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membersihkan Bangunan Ukur</span></label>
-            <!-- 13 --> <label class="ios-check-item"><input type="checkbox" value="Memberi Pelumas Pintu Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Memberi Pelumas Pintu Air</span></label>
-            <!-- 14 --> <label class="ios-check-item"><input type="checkbox" value="Memeriksa Kondisi Debit Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Memeriksa Kondisi Debit Air</span></label>
-            <!-- 15 --> <label class="ios-check-item"><input type="checkbox" value="Membantu Juru Mengatur Debit Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membantu Juru Mengatur Debit Air</span></label>
-            <!-- 16 --> <label class="ios-check-item"><input type="checkbox" value="Monitoring Bencana Banjir" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Monitoring Bencana Banjir</span></label>
-            <!-- 17 --> <label class="ios-check-item"><input type="checkbox" value="Mengikuti Bimtek" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Mengikuti Bimtek</span></label>
-            <!-- 18 --> <label class="ios-check-item"><input type="checkbox" value="Pengawasan Kontraktual/Swakelola" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Pengawasan Kontraktual/Swakelola</span></label>
-            <!-- 19 --> <label class="ios-check-item"><input type="checkbox" value="Melaksanakan Tugas dari Pimpinan" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Melaksanakan Tugas dari Pimpinan</span></label>
-            <!-- 20 --> <label class="ios-check-item"><input type="checkbox" value="Input Data SMOPI dan Monitoring Pengisian SMOPI" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Input Data SMOPI dan Monitoring Pengisian SMOPI</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Babat Rumput" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Babat Rumput</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Menaikkan Sampah di Saluran" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Menaikkan Sampah di Saluran</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Membersihkan Tanaman Liar di Tanggul" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membersihkan Tanaman Liar di Tanggul</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Membersihkan Sampah di Bangunan Pintu Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membersihkan Sampah di Bangunan Pintu Air</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Melaksanakan Tugas Lain Dari Pimpinan" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Melaksanakan Tugas Lain Dari Pimpinan</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Bersih Eceng Gondok di Sungai" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Bersih Eceng Gondok di Sungai</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Merapikan Tanggul Dekat Bangunan" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Merapikan Tanggul Dekat Bangunan</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Perbaikan Tanggul Saluran" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Perbaikan Tanggul Saluran</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Memotong Pohon" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Memotong Pohon</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Mengecat Ban Banan Saluran" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Mengecat Ban Banan Saluran</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Gelontor Waled/Gali Sedimen" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Gelontor Waled/Gali Sedimen</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Membersihkan Bangunan Ukur" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membersihkan Bangunan Ukur</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Memberi Pelumas Pintu Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Memberi Pelumas Pintu Air</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Memeriksa Kondisi Debit Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Memeriksa Kondisi Debit Air</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Membantu Juru Mengatur Debit Air" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Membantu Juru Mengatur Debit Air</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Monitoring Bencana Banjir" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Monitoring Bencana Banjir</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Mengikuti Bimtek" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Mengikuti Bimtek</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Pengawasan Kontraktual/Swakelola" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Pengawasan Kontraktual/Swakelola</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Melaksanakan Tugas dari Pimpinan" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Melaksanakan Tugas dari Pimpinan</span></label>
+            <label class="ios-check-item"><input type="checkbox" value="Input Data SMOPI dan Monitoring Pengisian SMOPI" class="w-4 h-4 accent-[#007AFF] chk-kegiatan"><span class="text-[13px] font-semibold">Input Data SMOPI dan Monitoring Pengisian SMOPI</span></label>
           </div>
           <div class="mt-4">
             <label class="ios-label">Lainnya (Sebutkan)</label>
@@ -301,7 +167,7 @@
           </div>
         </div>
 
-        <!-- D. CATATAN & USULAN -->
+        <!-- D. Catatan -->
         <div class="ios-card p-5 sm:p-6">
           <h3 class="section-title"><i data-lucide="message-square" class="w-4 h-4"></i> D. Catatan & Usulan</h3>
           <div class="space-y-4">
@@ -310,7 +176,6 @@
           </div>
         </div>
 
-        <!-- Tombol Submit -->
         <div class="pt-1 pb-4">
           <button type="submit" id="btnSubmit" class="w-full py-4 rounded-full bg-gradient-to-b from-[#0A84FF] to-[#0066CC] hover:brightness-105 text-white font-bold text-[15px] shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 ios-tap disabled:opacity-50 disabled:cursor-not-allowed">
             <i data-lucide="send" class="w-4 h-4"></i> Kirim Laporan
@@ -327,34 +192,34 @@
     import { checkSession, initSupabase } from './assets/js/supabase.js';
     import { getLocalPhotos, clearLocalPhotos } from './assets/js/camera-store.js';
     import { toast } from './assets/js/ui.js';
-    import { renderLayout } from './assets/js/layout.js';
-    import { COLUMNS } from './assets/js/config.js';
+    import { renderLayout, updateLayoutProfile } from './assets/js/layout.js';
+    import { getCachedProfile } from './assets/js/guard.js';
+    import { COLUMNS, DAFTAR_DI } from './assets/js/config.js';
+    import { escapeHtml } from './assets/js/format.js';
 
     const $ = (id) => document.getElementById(id);
     let currentProfile = null;
     const client = initSupabase();
     const HIST_KEY = 'bbws_wilayah_history_v2';
-    const DRAFT_KEY = 'bbws_laporan_draft';
+    const DRAFT_KEY = () => `bbws_laporan_draft_${currentProfile?.[COLUMNS.users.id] || 'anon'}`;
 
     (async function init() {
+      // Render layout dari cache dulu (instan)
+      const cached = getCachedProfile();
+      renderLayout('laporan', 'Form Laporan', cached);
+      if (cached) { currentProfile = cached; $('inpIdPetugas').value = cached[COLUMNS.users.id] || '-'; loadDraft(); loadWilayahHistory(); await loadPhotosFromDB(); }
+
+      // Verifikasi sesi
       const session = await checkSession();
-      if (!session || !session.profile) {
-        window.location.href = 'index.html';
-        return;
-      }
-
+      if (!session?.profile) { window.location.href = 'index.html'; return; }
       currentProfile = session.profile;
-      renderLayout('laporan', 'Form Laporan', currentProfile, {
-        alwaysShowCenterTitle: true
-      });
-
+      updateLayoutProfile(currentProfile, 'Form Laporan');
       $('inpIdPetugas').value = currentProfile[COLUMNS.users.id] || '-';
       
       loadWilayahHistory();
       loadDraft();
       await loadPhotosFromDB();
 
-      // Auto save draft saat mengetik
       document.querySelectorAll('.ios-input, .chk-kegiatan').forEach(el => {
         el.addEventListener('input', saveDraft);
         el.addEventListener('change', saveDraft);
@@ -363,34 +228,22 @@
 
     function saveDraft() {
       const draft = {
-        metode: $('inpMetode').value,
-        di: $('inpDI').value,
-        kejuron: $('inpKejuron').value,
-        saluran: $('inpSaluran').value,
-        bangunan: $('inpBangunan').value,
-        desa: $('inpDesa').value,
-        kecamatan: $('inpKecamatan').value,
-        kabupaten: $('inpKabupaten').value,
-        luas: $('inpLuas').value,
-        panjang: $('inpPanjang').value,
-        bocoran: $('inpBocoran').value,
-        sedimen: $('inpSedimen').value,
-        sampah: $('inpSampah').value,
-        pohon: $('inpPohon').value,
-        lainnya: $('inpLainnya').value,
-        usulan: $('inpUsulan').value,
-        catatan: $('inpCatatan').value,
+        metode: $('inpMetode').value, di: $('inpDI').value, kejuron: $('inpKejuron').value,
+        saluran: $('inpSaluran').value, bangunan: $('inpBangunan').value,
+        desa: $('inpDesa').value, kecamatan: $('inpKecamatan').value, kabupaten: $('inpKabupaten').value,
+        luas: $('inpLuas').value, panjang: $('inpPanjang').value, bocoran: $('inpBocoran').value,
+        sedimen: $('inpSedimen').value, sampah: $('inpSampah').value, pohon: $('inpPohon').value,
+        lainnya: $('inpLainnya').value, usulan: $('inpUsulan').value, catatan: $('inpCatatan').value,
         kegiatan: Array.from(document.querySelectorAll('.chk-kegiatan:checked')).map(el => el.value)
       };
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      localStorage.setItem(DRAFT_KEY(), JSON.stringify(draft));
     }
 
     function loadDraft() {
       try {
-        const raw = localStorage.getItem(DRAFT_KEY);
+        const raw = localStorage.getItem(DRAFT_KEY());
         if (!raw) return;
         const d = JSON.parse(raw);
-        
         if (d.metode) $('inpMetode').value = d.metode;
         if (d.di) $('inpDI').value = d.di;
         if (d.kejuron) $('inpKejuron').value = d.kejuron;
@@ -408,8 +261,7 @@
         if (d.lainnya) $('inpLainnya').value = d.lainnya;
         if (d.usulan) $('inpUsulan').value = d.usulan;
         if (d.catatan) $('inpCatatan').value = d.catatan;
-
-        if (d.kegiatan && d.kegiatan.length > 0) {
+        if (d.kegiatan?.length > 0) {
           document.querySelectorAll('.chk-kegiatan').forEach(chk => {
             if (d.kegiatan.includes(chk.value)) chk.checked = true;
           });
@@ -427,17 +279,9 @@
         const raw = localStorage.getItem(HIST_KEY);
         if (!raw) return;
         const hist = JSON.parse(raw);
-        const fill = (id, arr) => {
-          const dl = $(id);
-          if (dl) dl.innerHTML = (arr || []).map(v => `<option value="${v}">`).join('');
-        };
-        fill('historiDI', hist.di);
-        fill('historiKejuron', hist.kejuron);
-        fill('historiSaluran', hist.saluran);
-        fill('historiBangunan', hist.bangunan);
-        fill('historiDesa', hist.desa);
-        fill('historiKecamatan', hist.kecamatan);
-        fill('historiKabupaten', hist.kabupaten);
+        const fill = (id, arr) => { $(id).innerHTML = (arr || []).map(v => `<option value="${escapeHtml(v)}">`).join(''); };
+        fill('historiDI', hist.di); fill('historiKejuron', hist.kejuron); fill('historiSaluran', hist.saluran);
+        fill('historiBangunan', hist.bangunan); fill('historiDesa', hist.desa); fill('historiKecamatan', hist.kecamatan); fill('historiKabupaten', hist.kabupaten);
       } catch (e) {}
     }
 
@@ -445,18 +289,9 @@
       try {
         const raw = localStorage.getItem(HIST_KEY);
         let hist = raw ? JSON.parse(raw) : { di: [], kejuron: [], saluran: [], bangunan: [], desa: [], kecamatan: [], kabupaten: [] };
-        const add = (arr, val) => {
-          if (!val) return arr || [];
-          const clean = val.trim();
-          return [clean, ...(arr || []).filter(i => i.toLowerCase() !== clean.toLowerCase())].slice(0, 15);
-        };
-        hist.di = add(hist.di, data.di);
-        hist.kejuron = add(hist.kejuron, data.kejuron);
-        hist.saluran = add(hist.saluran, data.saluran);
-        hist.bangunan = add(hist.bangunan, data.bangunan);
-        hist.desa = add(hist.desa, data.desa);
-        hist.kecamatan = add(hist.kecamatan, data.kecamatan);
-        hist.kabupaten = add(hist.kabupaten, data.kabupaten);
+        const add = (arr, val) => { if (!val) return arr || []; const clean = val.trim(); return [clean, ...(arr||[]).filter(i => i.toLowerCase() !== clean.toLowerCase())].slice(0, 15); };
+        hist.di = add(hist.di, data.di); hist.kejuron = add(hist.kejuron, data.kejuron); hist.saluran = add(hist.saluran, data.saluran);
+        hist.bangunan = add(hist.bangunan, data.bangunan); hist.desa = add(hist.desa, data.desa); hist.kecamatan = add(hist.kecamatan, data.kecamatan); hist.kabupaten = add(hist.kabupaten, data.kabupaten);
         localStorage.setItem(HIST_KEY, JSON.stringify(hist));
       } catch (e) {}
     }
@@ -464,93 +299,60 @@
     async function loadPhotosFromDB() {
       const photos = await getLocalPhotos();
       let count = 0;
-
       ['0', '50', '100'].forEach(mode => {
         const photo = photos[mode];
         const thumbEl = $('thumb' + mode);
         const statusEl = $('status' + mode);
         const placeholderEl = thumbEl.querySelector('.photo-placeholder');
         const imgEl = thumbEl.querySelector('.photo-preview');
-
         if (photo && photo.imageData) {
           count++;
           thumbEl.classList.add('filled');
           placeholderEl.classList.add('hidden');
           imgEl.src = photo.imageData;
           imgEl.classList.remove('hidden');
-
           const isUploaded = photo.meta?.drive_status === 'uploaded';
           statusEl.className = `photo-status ${isUploaded ? 'status-uploaded' : 'status-pending'}`;
-          statusEl.innerText = isUploaded ? '✓ Drive' : '⏳ Antre';
+          statusEl.innerText = isUploaded ? '✓ Drive' : '⏳ Antrean';
         } else {
           thumbEl.classList.remove('filled');
           placeholderEl.classList.remove('hidden');
           imgEl.classList.add('hidden');
           imgEl.removeAttribute('src');
-
           statusEl.className = 'photo-status status-empty';
           statusEl.innerText = mode + '%';
         }
       });
-
       $('photoStatusText').innerText = `${count}/3 Terisi`;
-      
       const btn = $('btnSubmit');
-      if (count === 3) {
-        $('photoWarning').classList.add('hidden');
-        btn.disabled = false;
-      } else {
-        $('photoWarning').classList.remove('hidden');
-        btn.disabled = true;
-      }
-      
+      if (count === 3) { $('photoWarning').classList.add('hidden'); btn.disabled = false; }
+      else { $('photoWarning').classList.remove('hidden'); btn.disabled = true; }
       if (window.lucide) lucide.createIcons();
     }
 
     $('formLaporan').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = $('btnSubmit');
-      
       const photos = await getLocalPhotos();
-      if (!photos['0'] || !photos['50'] || !photos['100']) {
-        return toast('Foto 0%, 50%, dan 100% wajib diambil!', 'error');
-      }
+      if (!photos['0'] || !photos['50'] || !photos['100']) return toast('Foto 0%, 50%, dan 100% wajib diambil!', 'error');
 
       const kegiatan = Array.from(document.querySelectorAll('.chk-kegiatan:checked')).map(el => el.value);
       if ($('inpLainnya').value.trim()) kegiatan.push($('inpLainnya').value.trim());
 
-      const formData = {
-        di: $('inpDI').value.trim(),
-        kejuron: $('inpKejuron').value.trim(),
-        saluran: $('inpSaluran').value.trim(),
-        bangunan: $('inpBangunan').value.trim(),
-        desa: $('inpDesa').value.trim(),
-        kecamatan: $('inpKecamatan').value.trim(),
-        kabupaten: $('inpKabupaten').value.trim()
-      };
+      const formData = { di: $('inpDI').value.trim(), kejuron: $('inpKejuron').value.trim(), saluran: $('inpSaluran').value.trim(), bangunan: $('inpBangunan').value.trim(), desa: $('inpDesa').value.trim(), kecamatan: $('inpKecamatan').value.trim(), kabupaten: $('inpKabupaten').value.trim() };
 
       const payload = {
-        id_petugas: currentProfile[COLUMNS.users.id],
-        jenis_pekerjaan: 'Pekerjaan Lapangan',
-        metode_kerja: $('inpMetode').value,
-        daerah_irigasi: formData.di || null,
-        kejuron: formData.kejuron || null,
-        nama_saluran: formData.saluran || null,
-        nama_bangunan: formData.bangunan || null,
-        desa_kelurahan: formData.desa || null,
-        kecamatan: formData.kecamatan || null,
-        kabupaten: formData.kabupaten || null,
-        luas_area_m2: parseFloat($('inpLuas').value) || 0,
-        panjang_saluran_m: parseFloat($('inpPanjang').value) || 0,
-        menutup_bocoran_m: parseFloat($('inpBocoran').value) || 0,
-        angkat_sedimen_m3: parseFloat($('inpSedimen').value) || 0,
-        pembersihan_sampah_m3: parseFloat($('inpSampah').value) || 0,
-        angkat_pohon_bh: parseFloat($('inpPohon').value) || 0,
-        uraian_kegiatan: kegiatan.join(', ') || null,
-        usulan_perbaikan: $('inpUsulan').value.trim() || null,
+        id_petugas: currentProfile[COLUMNS.users.id], jenis_pekerjaan: 'Pekerjaan Lapangan',
+        metode_kerja: $('inpMetode').value, daerah_irigasi: formData.di || null, kejuron: formData.kejuron || null,
+        nama_saluran: formData.saluran || null, nama_bangunan: formData.bangunan || null, desa_kelurahan: formData.desa || null,
+        kecamatan: formData.kecamatan || null, kabupaten: formData.kabupaten || null,
+        luas_area_m2: parseFloat($('inpLuas').value) || 0, panjang_saluran_m: parseFloat($('inpPanjang').value) || 0,
+        menutup_bocoran_m: parseFloat($('inpBocoran').value) || 0, angkat_sedimen_m3: parseFloat($('inpSedimen').value) || 0,
+        pembersihan_sampah_m3: parseFloat($('inpSampah').value) || 0, angkat_pohon_bh: parseFloat($('inpPohon').value) || 0,
+        uraian_kegiatan: kegiatan.join(', ') || null, usulan_perbaikan: $('inpUsulan').value.trim() || null,
         catatan_lapangan: $('inpCatatan').value.trim() || null,
-        status_verifikasi: 'menunggu',
-        tanggal: new Date().toISOString().split('T')[0]
+        status_verifikasi: 'menunggu_foto',
+        tanggal: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
       };
 
       btn.disabled = true;
@@ -560,16 +362,12 @@
       try {
         const { error } = await client.from('laporan').insert([payload]);
         if (error) throw error;
-
         saveWilayahToHistory(formData);
         await clearLocalPhotos();
-        localStorage.removeItem(DRAFT_KEY);
-
+        localStorage.removeItem(DRAFT_KEY());
         toast('Laporan berhasil dikirim!', 'success');
         setTimeout(() => window.location.href = 'raport.html', 1500);
-
       } catch (err) {
-        console.error(err);
         toast('Gagal mengirim: ' + err.message, 'error');
         btn.disabled = false;
         btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Kirim Laporan';
