@@ -1,8 +1,17 @@
 /* ============================================================
    design-system.css — Single source of truth untuk style (iOS Edition)
+   Versi disempurnakan:
+   - iOS Large Title Collapse yang benar (sticky di #app-header)
+   - Large title otomatis tersembunyi di desktop (tanpa judul dobel)
+   - Komponen yang dipakai tapi sebelumnya belum didefinisikan:
+     .ios-list, .ios-row, .ios-chevron, .ios-bottom-sheet,
+     .ios-grabber, .ios-sheet-header, .large-title-container
+   - Dukungan reduced-motion, focus-visible, color-scheme
    ============================================================ */
 
-/* 1. ANTI-FLICKER DENGAN FAILSAFE */
+/* ============================================================
+   1. ANTI-FLICKER DENGAN FAILSAFE
+   ============================================================ */
 body {
   opacity: 0;
   animation: failsafeReveal 0.3s ease forwards 0.4s;
@@ -15,7 +24,12 @@ body.app-ready {
   to { opacity: 1; }
 }
 
+/* ============================================================
+   2. DESIGN TOKENS
+   ============================================================ */
 :root {
+  color-scheme: light;
+
   --pupr-navy: #0F172A;
   --pupr-navy-2: #1C1C1E;
   --pupr-deep: #1E3A8A;
@@ -33,6 +47,8 @@ body.app-ready {
   --text-sec: #8E8E93;
   --border-soft: rgba(60, 60, 67, 0.10);
   --border-strong: rgba(60, 60, 67, 0.18);
+  --row-pressed: rgba(118, 118, 128, 0.12);
+  --chevron: rgba(60, 60, 67, 0.30);
 
   --success: #34C759;
   --success-text: #248A3D;
@@ -59,9 +75,13 @@ body.app-ready {
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --header-h: 52px;
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
+
   --bg-app: #000000;
   --bg-app-2: #1C1C1E;
   --glass-bg: rgba(28, 28, 30, 0.80);
@@ -70,11 +90,27 @@ body.app-ready {
   --text-sec: #98989D;
   --border-soft: rgba(255, 255, 255, 0.10);
   --border-strong: rgba(255, 255, 255, 0.18);
+  --row-pressed: rgba(255, 255, 255, 0.08);
+  --chevron: rgba(235, 235, 245, 0.30);
   --pupr-blue: #0A84FF;
   --pupr-blue-soft: rgba(10, 132, 255, 0.22);
+
+  --success-text: #30D158;
+  --warning-text: #FFB340;
+  --danger-text: #FF6961;
 }
 
+/* ============================================================
+   3. BASE
+   ============================================================ */
 * { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background-color: var(--bg-app);
+  transition: background-color 0.28s ease;
+}
 
 body {
   font-family: var(--font-sans);
@@ -83,12 +119,30 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  /* PENTING: "hidden" membuat body jadi scroll container dan mematikan
+     position: sticky di sebagian browser. "clip" memotong tanpa efek itu. */
+  overflow-x: clip;
   padding-bottom: calc(105px + var(--safe-bottom));
   transition: background-color 0.28s ease, color 0.28s ease;
 }
 
-/* ---------- GLASSMORPHISM & KARTU iOS ---------- */
+/* Sticky tidak bekerja jika ada leluhur dengan overflow selain visible/clip */
+.main-content { overflow: visible; }
+
+:focus-visible {
+  outline: 2px solid var(--pupr-blue);
+  outline-offset: 2px;
+}
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) { outline: none; }
+
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   4. GLASSMORPHISM & KARTU iOS
+   ============================================================ */
 .ios-glass-dynamic {
   background: var(--glass-bg);
   backdrop-filter: blur(24px) saturate(200%);
@@ -107,14 +161,61 @@ body {
   transition: transform 0.28s var(--tactile-curve), box-shadow 0.28s ease, background-color 0.28s ease;
 }
 
-/* ---------- TACTILE SCALE FEEDBACK ---------- */
+[data-theme="dark"] .ios-card,
+[data-theme="dark"] .glass-panel,
+[data-theme="dark"] .glass-surface {
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+/* ============================================================
+   5. TACTILE SCALE FEEDBACK
+   ============================================================ */
 .ios-tap {
   transition: transform 0.28s var(--tactile-curve), opacity 0.2s ease, background-color 0.2s ease;
   will-change: transform;
 }
 .ios-tap:active { transform: scale(0.94) !important; }
 
-/* ---------- INPUT FIELD KHAS iOS ---------- */
+/* ============================================================
+   6. DAFTAR iOS (GROUPED LIST) — dipakai "Riwayat Terakhir"
+   ============================================================ */
+.ios-list {
+  background: var(--glass-card-bg);
+  backdrop-filter: blur(24px) saturate(200%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  border-radius: var(--radius-lg);
+  border: 0.5px solid var(--border-soft);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.ios-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.ios-row:active { background-color: var(--row-pressed); }
+/* Garis pemisah inset (sejajar teks, bukan ikon) */
+.ios-row + .ios-row::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0; left: 72px;
+  height: 0.5px;
+  background: var(--border-strong);
+}
+.ios-chevron {
+  color: var(--chevron);
+  flex-shrink: 0;
+  margin-left: -4px;
+}
+
+/* ============================================================
+   7. INPUT FIELD KHAS iOS
+   ============================================================ */
 .ios-input {
   width: 100%;
   padding: 13px 16px;
@@ -127,6 +228,7 @@ body {
   transition: all 0.2s var(--tactile-curve);
 }
 [data-theme="dark"] .ios-input { background-color: rgba(255, 255, 255, 0.08); }
+.ios-input::placeholder { color: var(--text-sec); opacity: 0.8; }
 .ios-input:focus {
   background-color: var(--bg-app-2);
   border-color: var(--pupr-blue);
@@ -143,7 +245,9 @@ body {
   margin-left: 4px;
 }
 
-/* ---------- iOS APP SQUIRCLE ICONS ---------- */
+/* ============================================================
+   8. iOS APP SQUIRCLE ICONS
+   ============================================================ */
 .ios-squircle {
   width: 48px; height: 48px; border-radius: 14px;
   display: flex; align-items: center; justify-content: center;
@@ -151,18 +255,20 @@ body {
   color: white; flex-shrink: 0;
 }
 .ios-squircle-sm { width: 42px; height: 42px; border-radius: 13px; }
-.icon-3d-amber { background: linear-gradient(180deg, #FF9F0A 0%, #FF8000 100%); }
-.icon-3d-royal { background: linear-gradient(180deg, #0A84FF 0%, #0066CC 100%); }
+.icon-3d-amber   { background: linear-gradient(180deg, #FF9F0A 0%, #FF8000 100%); }
+.icon-3d-royal   { background: linear-gradient(180deg, #0A84FF 0%, #0066CC 100%); }
 .icon-3d-emerald { background: linear-gradient(180deg, #30D158 0%, #248A3D 100%); }
-.icon-3d-sky { background: linear-gradient(180deg, #5AC8FA 0%, #007AFF 100%); }
+.icon-3d-sky     { background: linear-gradient(180deg, #5AC8FA 0%, #007AFF 100%); }
 
-/* ---------- TOAST ---------- */
+/* ============================================================
+   9. TOAST
+   ============================================================ */
 .global-toast {
   position: fixed;
   top: calc(14px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 9999;
+  z-index: 10000;
   display: flex; align-items: center; gap: 10px;
   padding: 11px 18px;
   background: rgba(28, 28, 30, 0.92);
@@ -178,16 +284,18 @@ body {
 }
 .global-toast.hidden { display: none; }
 .global-toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; box-shadow: 0 0 8px var(--success); }
-.global-toast-dot.error { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
-.global-toast-dot.warning { background: var(--pupr-gold); box-shadow: 0 0 8px var(--pupr-gold); }
-.global-toast-dot.info { background: var(--pupr-blue-light); box-shadow: 0 0 8px var(--pupr-blue-light); }
+.global-toast-dot.error   { background: var(--danger);         box-shadow: 0 0 8px var(--danger); }
+.global-toast-dot.warning { background: var(--pupr-gold);      box-shadow: 0 0 8px var(--pupr-gold); }
+.global-toast-dot.info    { background: var(--pupr-blue-light); box-shadow: 0 0 8px var(--pupr-blue-light); }
 
 @keyframes toastSpringIn {
-  0% { opacity: 0; transform: translate(-50%, -24px) scale(0.9); }
+  0%   { opacity: 0; transform: translate(-50%, -24px) scale(0.9); }
   100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
-/* ---------- iOS ACTION SHEET & ALERT DIALOG ---------- */
+/* ============================================================
+   10. iOS ACTION SHEET, BOTTOM SHEET & ALERT DIALOG
+   ============================================================ */
 .ios-sheet-backdrop,
 .ui-modal-overlay {
   position: fixed; inset: 0; z-index: 9998;
@@ -198,8 +306,13 @@ body {
   transition: opacity 0.25s ease;
 }
 .ios-sheet-backdrop.open { opacity: 1; pointer-events: auto; }
-.ui-modal-overlay { opacity: 1; pointer-events: auto; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.ui-modal-overlay {
+  opacity: 1; pointer-events: auto;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
 
+/* Action sheet (logout dll.) */
 .ios-action-sheet {
   position: fixed; left: 12px; right: 12px;
   bottom: calc(12px + var(--safe-bottom));
@@ -209,6 +322,30 @@ body {
 }
 .ios-sheet-backdrop.open .ios-action-sheet { transform: translateY(0); }
 
+/* Bottom sheet (dipakai layout.js: initSheetGestures) */
+.ios-bottom-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  max-width: 640px; margin: 0 auto; z-index: 9999;
+  max-height: 88vh; overflow-y: auto;
+  background: var(--bg-app-2);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  padding-bottom: calc(16px + var(--safe-bottom));
+  box-shadow: var(--shadow-lg);
+  transform: translateY(100%);
+  transition: transform 0.42s var(--spring-curve);
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.ios-sheet-backdrop.open .ios-bottom-sheet { transform: translateY(0); }
+.ios-sheet-header { padding: 6px 18px 12px; touch-action: none; }
+.ios-grabber {
+  width: 38px; height: 5px; border-radius: 9999px;
+  background: var(--border-strong);
+  margin: 8px auto 10px;
+  touch-action: none; cursor: grab;
+}
+
+/* Alert dialog */
 .ui-modal-box {
   background: var(--glass-card-bg);
   backdrop-filter: blur(28px) saturate(200%);
@@ -222,44 +359,48 @@ body {
   overflow: hidden;
   animation: modalPopIn 0.28s var(--tactile-curve);
 }
-.ui-modal-title { font-size: 17px; font-weight: 700; color: var(--text-main); margin: 0 0 6px; padding: 0 18px; }
+.ui-modal-title   { font-size: 17px; font-weight: 700; color: var(--text-main); margin: 0 0 6px; padding: 0 18px; }
 .ui-modal-message { font-size: 13px; color: var(--text-main); opacity: 0.85; line-height: 1.4; margin: 0 0 20px; padding: 0 18px; }
 .ui-modal-actions { display: flex; border-top: 0.5px solid var(--border-strong); }
 .ui-modal-actions .ui-btn { flex: 1; border-radius: 0; padding: 13px 12px; font-size: 16px; font-weight: 600; background: transparent; }
 .ui-modal-actions .ui-btn:first-child { border-right: 0.5px solid var(--border-strong); }
-.ui-modal-actions .ui-btn-ghost { color: var(--pupr-blue); font-weight: 400; }
+.ui-modal-actions .ui-btn-ghost   { color: var(--pupr-blue); font-weight: 400; }
 .ui-modal-actions .ui-btn-primary { color: var(--pupr-blue); font-weight: 700; }
-.ui-modal-actions .ui-btn-danger { color: var(--danger); font-weight: 700; }
+.ui-modal-actions .ui-btn-danger  { color: var(--danger);    font-weight: 700; }
 
 @keyframes modalPopIn {
-  0% { opacity: 0; transform: scale(1.08); }
+  0%   { opacity: 0; transform: scale(1.08); }
   100% { opacity: 1; transform: scale(1); }
 }
 
-/* ---------- BUTTONS ---------- */
+/* ============================================================
+   11. BUTTONS
+   ============================================================ */
 .ui-btn {
   padding: 11px 18px;
   border-radius: 9999px;
   font-size: 14px; font-weight: 600;
   border: none; cursor: pointer;
-  transition: transform 0.28s var(--tactile-curve), background-color 0.2s ease;
+  transition: transform 0.28s var(--tactile-curve), background-color 0.2s ease, opacity 0.2s ease;
 }
 .ui-btn:active:not(:disabled) { transform: scale(0.94); }
 .ui-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .ui-btn-primary { background: var(--pupr-blue); color: #fff; }
-.ui-btn-danger { background: var(--danger); color: #fff; }
-.ui-btn-ghost { background: rgba(118, 118, 128, 0.14); color: var(--text-main); }
+.ui-btn-danger  { background: var(--danger);    color: #fff; }
+.ui-btn-ghost   { background: rgba(118, 118, 128, 0.14); color: var(--text-main); }
 
-/* ---------- EMPTY / SKELETON ---------- */
+/* ============================================================
+   12. EMPTY / SKELETON
+   ============================================================ */
 .ui-empty {
   text-align: center; padding: 36px 20px;
   background: var(--glass-card-bg);
   border-radius: var(--radius-lg);
   border: 0.5px solid var(--border-soft);
 }
-.ui-empty-icon { font-size: 38px; margin-bottom: 10px; line-height: 1; }
+.ui-empty-icon  { font-size: 38px; margin-bottom: 10px; line-height: 1; }
 .ui-empty-title { font-size: 16px; font-weight: 700; color: var(--text-main); margin: 0 0 4px; }
-.ui-empty-desc { font-size: 13px; color: var(--text-sec); margin: 0 0 16px; }
+.ui-empty-desc  { font-size: 13px; color: var(--text-sec); margin: 0 0 16px; }
 
 .ui-skeleton-row {
   display: flex; align-items: center; gap: 14px; padding: 14px;
@@ -275,16 +416,19 @@ body {
   border-radius: 8px;
 }
 .ui-skeleton-circle { width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0; }
-.ui-skeleton-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-.ui-skeleton-line { height: 12px; }
+.ui-skeleton-lines  { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.ui-skeleton-line   { height: 12px; }
 .ui-skeleton-line.w-70 { width: 70%; }
 .ui-skeleton-line.w-40 { width: 40%; }
 
-@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
 
-/* =========================================
-   LAYOUT UTAMA: SIDEBAR, HEADER, BOTTOM NAV
-   ========================================= */
+/* ============================================================
+   13. LAYOUT UTAMA: SIDEBAR DESKTOP
+   ============================================================ */
 .sidebar {
   position: fixed; left: 0; top: 0; bottom: 0; width: 260px;
   background: linear-gradient(180deg, #0F235E 0%, #1E3A8A 52%, #172554 100%);
@@ -302,20 +446,40 @@ body {
   background: linear-gradient(90deg, #F59E0B 0%, #FBBF24 100%);
   color: #0F172A; font-weight: 800;
 }
+
 @media (max-width: 1023px) {
   .sidebar { display: none !important; }
   .main-content { padding-left: 0 !important; }
 }
 
-/* 2. HEADER MOBILE (Hanya untuk HP) */
+/* ============================================================
+   14. HEADER MOBILE + iOS LARGE TITLE COLLAPSE
+   ------------------------------------------------------------
+   Cara kerja:
+   - #app-header  = wadah sticky (anak langsung dari .main-content,
+                    sehingga punya ruang setinggi seluruh halaman).
+   - .mobile-header = isi header (relative, bukan sticky).
+   - layout.js menambah class .scrolled saat scrollY > 42px:
+       * judul besar (#largeTitleBlock) memudar ke atas
+       * judul kecil (.nav-center-title) muncul di tengah header
+       * tombol sync (.toolbar-reveal-btn) muncul
+       * header berubah jadi kaca blur
+   ============================================================ */
+#app-header {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+}
+
 .mobile-header {
-  position: sticky; top: 0; z-index: 45;
-  height: calc(52px + var(--safe-top));
+  position: relative;
+  height: calc(var(--header-h) + var(--safe-top));
   padding: var(--safe-top) 14px 0 14px;
   display: flex; align-items: center; justify-content: space-between;
   background: transparent;
   border-bottom: 0.5px solid transparent;
-  transition: background-color 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
+  transition: background-color 0.3s ease, border-color 0.3s ease,
+              backdrop-filter 0.3s ease, -webkit-backdrop-filter 0.3s ease;
 }
 .mobile-header.scrolled {
   background: var(--glass-bg);
@@ -323,16 +487,22 @@ body {
   -webkit-backdrop-filter: blur(25px) saturate(180%);
   border-bottom: 0.5px solid var(--border-strong);
 }
+
+/* Judul kecil di tengah header */
 .nav-center-title {
-  position: absolute; left: 50%; transform: translateX(-50%) translateY(10px);
+  position: absolute; left: 50%;
+  top: calc(var(--safe-top) + var(--header-h) / 2);
+  transform: translateX(-50%) translateY(calc(-50% + 10px));
   font-size: 16px; font-weight: 700; letter-spacing: -0.02em;
   color: var(--text-main); opacity: 0; pointer-events: none;
   max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: opacity 0.25s var(--spring-curve), transform 0.28s var(--spring-curve);
 }
 .mobile-header.scrolled .nav-center-title {
-  opacity: 1; transform: translateX(-50%) translateY(0);
+  opacity: 1; transform: translateX(-50%) translateY(-50%);
 }
+
+/* Tombol yang baru muncul setelah header collapse */
 .toolbar-reveal-btn {
   opacity: 0; transform: translateY(10px) scale(0.9); pointer-events: none;
   transition: opacity 0.25s var(--spring-curve), transform 0.32s var(--spring-curve);
@@ -341,13 +511,22 @@ body {
   opacity: 1; transform: translateY(0) scale(1); pointer-events: auto;
 }
 
-/* Sembunyikan Header Mobile di Desktop */
-@media (min-width: 1024px) {
-  .mobile-header { display: none !important; }
-  #app-header { display: none !important; }
+/* Judul besar (diatur per-frame oleh layout.js lewat inline style) */
+.large-title-container {
+  transform-origin: left top;
+  will-change: opacity, transform;
 }
 
-/* 3. BOTTOM NAV MOBILE (Collapse Effect) */
+/* Desktop: sembunyikan header HP & judul besar (hindari judul dobel) */
+@media (min-width: 1024px) {
+  .mobile-header,
+  #app-header,
+  .large-title-container { display: none !important; }
+}
+
+/* ============================================================
+   15. BOTTOM NAV MOBILE (COLLAPSE EFFECT)
+   ============================================================ */
 .bottom-nav {
   position: fixed;
   bottom: calc(14px + var(--safe-bottom));
@@ -376,7 +555,8 @@ body {
 
 .nav-items-wrapper {
   display: flex; width: 100%; justify-content: space-around; align-items: center;
-  opacity: 1; transform: scale(1); transition: opacity 0.22s ease, transform 0.3s var(--spring-curve);
+  opacity: 1; transform: scale(1);
+  transition: opacity 0.22s ease, transform 0.3s var(--spring-curve);
 }
 .bottom-nav.collapsed .nav-items-wrapper {
   opacity: 0; transform: scale(0.6); pointer-events: none; position: absolute;
@@ -393,20 +573,24 @@ body {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 3px; color: var(--text-sec); font-size: 10px; font-weight: 600;
   letter-spacing: -0.01em; text-decoration: none;
-  transition: transform 0.28s var(--tactile-curve), color 0.2s ease;
+  transition: transform 0.28s var(--tactile-curve), color 0.2s ease, background-color 0.2s ease;
   padding: 6px 12px; border-radius: 22px; min-width: 58px;
 }
 .nav-item.active { color: var(--pupr-blue); background: var(--pupr-blue-soft); }
 .nav-item:active { transform: scale(0.92); }
-@media (min-width: 1024px) { .bottom-nav { display: none !important; } }
 
-.hide-scrollbar::-webkit-scrollbar { display: none; }
-.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-.tabular-nums { font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) {
+  .bottom-nav { display: none !important; }
+}
 
-/* 3. GARIS TEPI (HAIRLINE) LEBIH TAJAM DI DARK MODE */
-[data-theme="dark"] .ios-card,
-[data-theme="dark"] .glass-panel {
-  border: 0.5px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+/* ============================================================
+   16. AKSESIBILITAS: KURANGI GERAKAN
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  body { opacity: 1; animation: none; }
 }
