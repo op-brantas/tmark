@@ -1,11 +1,10 @@
 // assets/js/layout.js
-import { logout, getDriveImageUrl } from './supabase1.js';
+import { logout, getDriveImageUrl } from './supabase.js';
 import { toast } from './ui.js';
 
 const escapeAttr = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// iOS Safari tidak mendukung navigator.vibrate. Sejak iOS 17.4, mengklik
-// <input type="checkbox" switch> memicu haptic bawaan sistem, jadi kita pakai itu.
+// Haptic iOS
 let hapticSwitch = null;
 function iosHaptic() {
   if (!hapticSwitch) {
@@ -45,7 +44,6 @@ function adminMenuHtml(activeMenu) {
 
 let currentActiveMenu = '';
 
-// Dipanggil setelah autentikasi selesai: layout sudah tampil dari cache, di sini hanya disegarkan.
 export function updateLayoutProfile(profile, pageTitle) {
   if (!profile) return;
   const avatar = document.getElementById('headerProfileAvatar');
@@ -63,11 +61,14 @@ export function updateLayoutProfile(profile, pageTitle) {
   }
 }
 
+// ==========================================
+// RENDER LAYOUT
+// ==========================================
 export function renderLayout(activeMenu, pageTitle, profile, options = {}) {
   const { showSync = false, onSync = null, alwaysShowCenterTitle = false } = options;
   currentActiveMenu = activeMenu;
 
-  // 1. Render Sidebar Desktop
+  // 1. Render Sidebar
   const sidebarEl = document.getElementById('app-sidebar');
   if (sidebarEl) {
     sidebarEl.innerHTML = `
@@ -80,24 +81,12 @@ export function renderLayout(activeMenu, pageTitle, profile, options = {}) {
           </div>
         </div>
         <nav class="flex-1 space-y-1">
-          <a href="home.html" class="sidebar-menu ${activeMenu === 'home' ? 'active' : ''}">
-            <i data-lucide="home" class="w-5 h-5"></i> Beranda
-          </a>
-          <a href="tugas.html" class="sidebar-menu ${activeMenu === 'tugas' ? 'active' : ''}">
-            <i data-lucide="clipboard-list" class="w-5 h-5"></i> Tugas
-          </a>
-          <a href="kamera.html" class="sidebar-menu ${activeMenu === 'kamera' ? 'active' : ''}">
-            <i data-lucide="camera" class="w-5 h-5"></i> Kamera
-          </a>
-          <a href="laporan.html" class="sidebar-menu ${activeMenu === 'laporan' ? 'active' : ''}">
-            <i data-lucide="file-text" class="w-5 h-5"></i> Laporan
-          </a>
-          <a href="raport.html" class="sidebar-menu ${activeMenu === 'raport' ? 'active' : ''}">
-            <i data-lucide="bar-chart-2" class="w-5 h-5"></i> Raport
-          </a>
-          <a href="profile.html" class="sidebar-menu ${activeMenu === 'profile' ? 'active' : ''}">
-            <i data-lucide="user" class="w-5 h-5"></i> Profil
-          </a>
+          <a href="home.html" class="sidebar-menu ${activeMenu === 'home' ? 'active' : ''}"><i data-lucide="home" class="w-5 h-5"></i> Beranda</a>
+          <a href="tugas.html" class="sidebar-menu ${activeMenu === 'tugas' ? 'active' : ''}"><i data-lucide="clipboard-list" class="w-5 h-5"></i> Tugas</a>
+          <a href="kamera.html" class="sidebar-menu ${activeMenu === 'kamera' ? 'active' : ''}"><i data-lucide="camera" class="w-5 h-5"></i> Kamera</a>
+          <a href="laporan.html" class="sidebar-menu ${activeMenu === 'laporan' ? 'active' : ''}"><i data-lucide="file-text" class="w-5 h-5"></i> Laporan</a>
+          <a href="raport.html" class="sidebar-menu ${activeMenu === 'raport' ? 'active' : ''}"><i data-lucide="bar-chart-2" class="w-5 h-5"></i> Raport</a>
+          <a href="profile.html" class="sidebar-menu ${activeMenu === 'profile' ? 'active' : ''}"><i data-lucide="user" class="w-5 h-5"></i> Profil</a>
           ${profile?.role === 'admin' ? adminMenuHtml(activeMenu) : ''}
         </nav>
         <div class="mt-auto pt-4 border-t border-white/10">
@@ -109,7 +98,7 @@ export function renderLayout(activeMenu, pageTitle, profile, options = {}) {
     `;
   }
 
-  // 2. Render Header Mobile (Collapsing Large Title)
+  // 2. Render Header Mobile
   const headerEl = document.getElementById('app-header');
   if (headerEl) {
     const rawFoto = profile?.foto_apps || profile?.foto_pegawai;
@@ -129,15 +118,12 @@ export function renderLayout(activeMenu, pageTitle, profile, options = {}) {
           <button id="btnThemeMobile" aria-label="Ganti Tema" class="w-8 h-8 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xs flex items-center justify-center text-[var(--text-main)] ios-tap">
             <i id="iconThemeMobile" data-lucide="sun" class="w-[15px] h-[15px]"></i>
           </button>
-          <button aria-label="Notifikasi" class="w-8 h-8 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xs flex items-center justify-center text-[var(--text-main)] ios-tap">
-            <i data-lucide="bell" class="w-[15px] h-[15px]"></i>
-          </button>
         </div>
       </header>
     `;
   }
 
-  // 3. Render Bottom Nav Mobile (Interactive Dynamic Pill)
+  // 3. Render Bottom Nav Mobile
   const navEl = document.getElementById('app-bottom-nav');
   if (navEl) {
     navEl.innerHTML = `
@@ -146,30 +132,22 @@ export function renderLayout(activeMenu, pageTitle, profile, options = {}) {
           <i data-lucide="layout-grid" class="w-6 h-6"></i>
         </div>
         <div class="nav-items-wrapper">
-          <a href="home.html" class="nav-item ${activeMenu === 'home' ? 'active' : ''}">
-            <i data-lucide="home" class="w-5 h-5"></i><span>Beranda</span>
-          </a>
-          <a href="tugas.html" class="nav-item ${activeMenu === 'tugas' ? 'active' : ''}">
-            <i data-lucide="clipboard-list" class="w-5 h-5"></i><span>Tugas</span>
-          </a>
+          <a href="home.html" class="nav-item ${activeMenu === 'home' ? 'active' : ''}"><i data-lucide="home" class="w-5 h-5"></i><span>Beranda</span></a>
+          <a href="tugas.html" class="nav-item ${activeMenu === 'tugas' ? 'active' : ''}"><i data-lucide="clipboard-list" class="w-5 h-5"></i><span>Tugas</span></a>
           <a href="kamera.html" class="nav-item flex flex-col items-center justify-center" style="color: var(--pupr-blue);">
             <div class="w-11 h-11 rounded-full bg-gradient-to-b from-[#0A84FF] to-[#0066CC] text-white flex items-center justify-center -mt-5 ring-4 ring-white dark:ring-[#1C1C1E] shadow-md shadow-blue-500/30">
               <i data-lucide="camera" class="w-5 h-5"></i>
             </div>
             <span class="mt-0.5 font-bold">Kamera</span>
           </a>
-          <a href="laporan.html" class="nav-item ${activeMenu === 'laporan' ? 'active' : ''}">
-            <i data-lucide="file-text" class="w-5 h-5"></i><span>Laporan</span>
-          </a>
-          <a href="profile.html" class="nav-item ${activeMenu === 'profile' || activeMenu === 'admin' ? 'active' : ''}">
-            <i data-lucide="user" class="w-5 h-5"></i><span>Profil</span>
-          </a>
+          <a href="laporan.html" class="nav-item ${activeMenu === 'laporan' ? 'active' : ''}"><i data-lucide="file-text" class="w-5 h-5"></i><span>Laporan</span></a>
+          <a href="profile.html" class="nav-item ${activeMenu === 'profile' || activeMenu === 'admin' ? 'active' : ''}"><i data-lucide="user" class="w-5 h-5"></i><span>Profil</span></a>
         </div>
       </nav>
     `;
   }
 
-  // 4. Render iOS Action Sheet Modal (Logout)
+  // 4. iOS Action Sheet Modal
   if (!document.getElementById('logoutSheetBackdrop')) {
     const sheetDiv = document.createElement('div');
     sheetDiv.innerHTML = `
@@ -180,20 +158,16 @@ export function renderLayout(activeMenu, pageTitle, profile, options = {}) {
               <p class="text-[13px] font-semibold text-[#8E8E93]">Keluar dari Akun BBWS Brantas?</p>
               <p class="text-[11px] text-[#8E8E93] mt-0.5">Sesi login Anda akan diakhiri pada perangkat ini.</p>
             </div>
-            <button id="confirmLogoutAction" class="w-full py-3.5 text-center text-[17px] font-semibold text-[#FF3B30] active:bg-black/5 dark:active:bg-white/5 transition">
-              Keluar Sesi
-            </button>
+            <button id="confirmLogoutAction" class="w-full py-3.5 text-center text-[17px] font-semibold text-[#FF3B30] active:bg-black/5 dark:active:bg-white/5 transition">Keluar Sesi</button>
           </div>
-          <button id="cancelLogoutAction" class="w-full py-3.5 rounded-[16px] bg-white dark:bg-[#2C2C2E] text-center text-[17px] font-bold text-[#007AFF] shadow-lg ios-tap">
-            Batal
-          </button>
+          <button id="cancelLogoutAction" class="w-full py-3.5 rounded-[16px] bg-white dark:bg-[#2C2C2E] text-center text-[17px] font-bold text-[#007AFF] shadow-lg ios-tap">Batal</button>
         </div>
       </div>
     `;
     document.body.appendChild(sheetDiv.firstElementChild);
   }
 
-  // 5. Inisialisasi
+  // 5. Inisialisasi (Variabel lokal agar di-reset setiap halaman)
   if (window.lucide) lucide.createIcons();
   if (showSync && typeof onSync === 'function') {
     document.getElementById('btnMobileSync')?.addEventListener('click', onSync);
@@ -209,7 +183,9 @@ export function renderLayout(activeMenu, pageTitle, profile, options = {}) {
   });
 }
 
-// Haptic Feedback Otomatis pada tombol .ios-tap & .nav-item
+// ==========================================
+// HAPTIC FEEDBACK
+// ==========================================
 let hapticsInitialized = false;
 function initGlobalHaptics() {
   if (hapticsInitialized) return;
@@ -221,7 +197,9 @@ function initGlobalHaptics() {
   }, { passive: true });
 }
 
-// Animasi Scroll (Collapsing Large Title & Dynamic Pill Nav)
+// ==========================================
+// SCROLL INTERACTIONS
+// ==========================================
 let scrollListenerAdded = false;
 function initScrollInteractions(alwaysShowCenterTitle = false) {
   if (scrollListenerAdded) return;
@@ -235,33 +213,30 @@ function initScrollInteractions(alwaysShowCenterTitle = false) {
 
   if (!nav || !header) return;
 
-  window.addEventListener('scroll', () => {
+  const onScroll = () => {
     const currentY = Math.max(window.scrollY, 0);
+    const collapsed = currentY > collapseThreshold || alwaysShowCenterTitle;
+    header.classList.toggle('scrolled', collapsed);
 
-    if (currentY > collapseThreshold || alwaysShowCenterTitle) {
-      header.classList.add('scrolled');
-      if (largeTitle) {
+    if (largeTitle) {
+      if (collapsed) {
         largeTitle.style.opacity = '0';
         largeTitle.style.transform = 'translateY(-10px) scale(0.95)';
-      }
-    } else {
-      header.classList.remove('scrolled');
-      if (largeTitle) {
-        const progress = currentY / collapseThreshold;
-        largeTitle.style.opacity = String(1 - progress);
-        largeTitle.style.transform = `translateY(${-progress * 10}px) scale(${1 - progress * 0.05})`;
+      } else {
+        const p = currentY / collapseThreshold;
+        largeTitle.style.opacity = String(1 - p);
+        largeTitle.style.transform = `translateY(${-p * 10}px) scale(${1 - p * 0.05})`;
       }
     }
 
-    if (currentY > lastScrollY && currentY > 50) {
-      nav.classList.add('collapsed');
-    } else if (currentY < lastScrollY - 10 || currentY <= 15) {
-      nav.classList.remove('collapsed');
-    }
-
+    if (currentY > lastScrollY && currentY > 50) nav.classList.add('collapsed');
+    else if (currentY < lastScrollY - 10 || currentY <= 15) nav.classList.remove('collapsed');
     lastScrollY = currentY;
-  }, { passive: true });
-  
+  };
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll(); // sinkronkan state awal
+
   nav.addEventListener('click', (e) => {
     if (nav.classList.contains('collapsed')) {
       e.preventDefault();
@@ -272,7 +247,9 @@ function initScrollInteractions(alwaysShowCenterTitle = false) {
   });
 }
 
-// Tarik grabber / header sheet ke bawah untuk menutup (seperti sheet iOS)
+// ==========================================
+// SHEET GESTURES
+// ==========================================
 let sheetGesturesInit = false;
 function initSheetGestures() {
   if (sheetGesturesInit) return;
@@ -315,6 +292,9 @@ function initSheetGestures() {
   });
 }
 
+// ==========================================
+// LOGOUT
+// ==========================================
 function initLogoutEvent() {
   const sheet = document.getElementById('logoutSheetBackdrop');
   document.getElementById('btnLogoutGlobal')?.addEventListener('click', () => sheet?.classList.add('open'));
@@ -326,6 +306,9 @@ function initLogoutEvent() {
   });
 }
 
+// ==========================================
+// THEME TOGGLE (DIPERBAIKI: HAPUS LISTENER GANDA)
+// ==========================================
 export function initThemeToggle() {
   const updateUI = (theme) => {
     const isDark = theme === 'dark';
@@ -354,6 +337,16 @@ export function initThemeToggle() {
     toast(next === 'dark' ? 'Mode Gelap aktif' : 'Mode Terang aktif', 'info');
   };
 
-  document.getElementById('btnThemeMobile')?.addEventListener('click', handleToggle);
-  document.getElementById('btnThemeDesktop')?.addEventListener('click', handleToggle);
+  // Hapus listener lama sebelum menambahkan yang baru
+  const btnMobile = document.getElementById('btnThemeMobile');
+  const btnDesktop = document.getElementById('btnThemeDesktop');
+  
+  if (btnMobile) {
+    btnMobile.removeEventListener('click', handleToggle);
+    btnMobile.addEventListener('click', handleToggle);
+  }
+  if (btnDesktop) {
+    btnDesktop.removeEventListener('click', handleToggle);
+    btnDesktop.addEventListener('click', handleToggle);
+  }
 }
