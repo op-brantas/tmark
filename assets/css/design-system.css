@@ -2,10 +2,10 @@
    design-system.css — Single source of truth untuk style (iOS Edition)
    ============================================================ */
 
-/* ANTI-FLICKER DENGAN FAILSAFE: Halaman tetap muncul meski JS lambat */
+/* 1. ANTI-FLICKER DENGAN FAILSAFE */
 body {
   opacity: 0;
-  animation: failsafeReveal 0.25s ease forwards 0.35s;
+  animation: failsafeReveal 0.3s ease forwards 0.4s;
 }
 body.app-ready {
   opacity: 1 !important;
@@ -16,7 +16,6 @@ body.app-ready {
 }
 
 :root {
-  /* Default Awal Mutlak: Light Mode */
   --pupr-navy: #0F172A;
   --pupr-navy-2: #1C1C1E;
   --pupr-deep: #1E3A8A;
@@ -62,7 +61,6 @@ body.app-ready {
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Dark Mode hanya aktif jika user memilih secara eksplisit lewat toggle */
 [data-theme="dark"] {
   --bg-app: #000000;
   --bg-app-2: #1C1C1E;
@@ -76,9 +74,7 @@ body.app-ready {
   --pupr-blue-soft: rgba(10, 132, 255, 0.22);
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   font-family: var(--font-sans);
@@ -116,9 +112,7 @@ body {
   transition: transform 0.28s var(--tactile-curve), opacity 0.2s ease, background-color 0.2s ease;
   will-change: transform;
 }
-.ios-tap:active {
-  transform: scale(0.94) !important;
-}
+.ios-tap:active { transform: scale(0.94) !important; }
 
 /* ---------- INPUT FIELD KHAS iOS ---------- */
 .ios-input {
@@ -132,19 +126,14 @@ body {
   font-weight: 500;
   transition: all 0.2s var(--tactile-curve);
 }
-[data-theme="dark"] .ios-input {
-  background-color: rgba(255, 255, 255, 0.08);
-}
+[data-theme="dark"] .ios-input { background-color: rgba(255, 255, 255, 0.08); }
 .ios-input:focus {
   background-color: var(--bg-app-2);
   border-color: var(--pupr-blue);
   box-shadow: 0 0 0 4px var(--pupr-blue-soft);
   outline: none;
 }
-.ios-input:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
+.ios-input:disabled { opacity: 0.65; cursor: not-allowed; }
 .ios-label {
   display: block;
   font-size: 12px;
@@ -155,11 +144,11 @@ body {
 }
 
 /* ---------- iOS APP SQUIRCLE ICONS ---------- */
-.ios-squircle { 
-  width: 48px; height: 48px; border-radius: 14px; 
-  display: flex; align-items: center; justify-content: center; 
-  box-shadow: 0 6px 14px -3px rgba(0,0,0,0.12), inset 0 1px 1px rgba(255,255,255,0.45); 
-  color: white; flex-shrink: 0; 
+.ios-squircle {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 14px -3px rgba(0,0,0,0.12), inset 0 1px 1px rgba(255,255,255,0.45);
+  color: white; flex-shrink: 0;
 }
 .ios-squircle-sm { width: 42px; height: 42px; border-radius: 13px; }
 .icon-3d-amber { background: linear-gradient(180deg, #FF9F0A 0%, #FF8000 100%); }
@@ -167,16 +156,14 @@ body {
 .icon-3d-emerald { background: linear-gradient(180deg, #30D158 0%, #248A3D 100%); }
 .icon-3d-sky { background: linear-gradient(180deg, #5AC8FA 0%, #007AFF 100%); }
 
-/* ---------- TOAST (DYNAMIC ISLAND STYLE) ---------- */
+/* ---------- TOAST ---------- */
 .global-toast {
   position: fixed;
   top: calc(14px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 9999;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: flex; align-items: center; gap: 10px;
   padding: 11px 18px;
   background: rgba(28, 28, 30, 0.92);
   backdrop-filter: blur(24px) saturate(200%);
@@ -184,19 +171,13 @@ body {
   color: #FFFFFF;
   border-radius: 9999px;
   border: 0.5px solid rgba(255, 255, 255, 0.14);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 13px; font-weight: 600; letter-spacing: -0.01em;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   max-width: min(92vw, 400px);
   animation: toastSpringIn 0.35s var(--tactile-curve);
 }
 .global-toast.hidden { display: none; }
-.global-toast-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--success); flex-shrink: 0;
-  box-shadow: 0 0 8px var(--success);
-}
+.global-toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; box-shadow: 0 0 8px var(--success); }
 .global-toast-dot.error { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
 .global-toast-dot.warning { background: var(--pupr-gold); box-shadow: 0 0 8px var(--pupr-gold); }
 .global-toast-dot.info { background: var(--pupr-blue-light); box-shadow: 0 0 8px var(--pupr-blue-light); }
@@ -217,17 +198,12 @@ body {
   transition: opacity 0.25s ease;
 }
 .ios-sheet-backdrop.open { opacity: 1; pointer-events: auto; }
-.ui-modal-overlay {
-  opacity: 1; pointer-events: auto;
-  display: flex; align-items: center; justify-content: center;
-  padding: 20px;
-}
+.ui-modal-overlay { opacity: 1; pointer-events: auto; display: flex; align-items: center; justify-content: center; padding: 20px; }
 
 .ios-action-sheet {
   position: fixed; left: 12px; right: 12px;
   bottom: calc(12px + var(--safe-bottom));
-  max-width: 420px; margin: 0 auto;
-  z-index: 9999;
+  max-width: 420px; margin: 0 auto; z-index: 9999;
   transform: translateY(120%);
   transition: transform 0.38s var(--spring-curve);
 }
@@ -309,46 +285,47 @@ body {
 /* =========================================
    LAYOUT UTAMA: SIDEBAR, HEADER, BOTTOM NAV
    ========================================= */
-.sidebar { 
-  position: fixed; left: 0; top: 0; bottom: 0; width: 260px; 
-  background: linear-gradient(180deg, #0F235E 0%, #1E3A8A 52%, #172554 100%); 
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0; width: 260px;
+  background: linear-gradient(180deg, #0F235E 0%, #1E3A8A 52%, #172554 100%);
   border-top-right-radius: 32px; border-bottom-right-radius: 32px;
   box-shadow: 8px 0 28px rgba(15, 23, 42, 0.14);
-  z-index: 40; display: flex; flex-direction: column; padding: 24px 20px; 
+  z-index: 40; display: flex; flex-direction: column; padding: 24px 20px;
 }
-.sidebar-menu { 
-  display: flex; align-items: center; gap: 12px; padding: 12px 16px; 
-  border-radius: 14px; color: rgba(255,255,255,0.72); font-weight: 600; 
-  font-size: 14px; text-decoration: none; transition: all 0.2s; 
+.sidebar-menu {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+  border-radius: 14px; color: rgba(255,255,255,0.72); font-weight: 600;
+  font-size: 14px; text-decoration: none; transition: all 0.2s;
 }
 .sidebar-menu:hover { background: rgba(255,255,255,0.12); color: #FFF; }
-.sidebar-menu.active { 
-  background: linear-gradient(90deg, #F59E0B 0%, #FBBF24 100%); 
-  color: #0F172A; font-weight: 800; 
+.sidebar-menu.active {
+  background: linear-gradient(90deg, #F59E0B 0%, #FBBF24 100%);
+  color: #0F172A; font-weight: 800;
 }
-
 @media (max-width: 1023px) {
   .sidebar { display: none !important; }
   .main-content { padding-left: 0 !important; }
 }
 
+/* 2. HEADER MOBILE (Hanya untuk HP) */
 .mobile-header {
   position: sticky; top: 0; z-index: 45;
   height: calc(52px + var(--safe-top));
   padding: var(--safe-top) 14px 0 14px;
   display: flex; align-items: center; justify-content: space-between;
-  background: transparent; border-bottom: 0.5px solid transparent;
-  transition: background-color 0.28s ease, border-color 0.28s ease;
+  background: transparent;
+  border-bottom: 0.5px solid transparent;
+  transition: background-color 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
 }
 .mobile-header.scrolled {
   background: var(--glass-bg);
-  backdrop-filter: blur(24px) saturate(200%);
-  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  backdrop-filter: blur(25px) saturate(180%);
+  -webkit-backdrop-filter: blur(25px) saturate(180%);
   border-bottom: 0.5px solid var(--border-strong);
 }
 .nav-center-title {
-  position: absolute; left: 50%; transform: translateX(-50%) translateY(8px);
-  font-size: 15px; font-weight: 700; letter-spacing: -0.02em;
+  position: absolute; left: 50%; transform: translateX(-50%) translateY(10px);
+  font-size: 16px; font-weight: 700; letter-spacing: -0.02em;
   color: var(--text-main); opacity: 0; pointer-events: none;
   max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: opacity 0.25s var(--spring-curve), transform 0.28s var(--spring-curve);
@@ -363,11 +340,17 @@ body {
 .mobile-header.scrolled .toolbar-reveal-btn {
   opacity: 1; transform: translateY(0) scale(1); pointer-events: auto;
 }
-@media (min-width: 1024px) { .mobile-header { display: none !important; } }
 
+/* Sembunyikan Header Mobile di Desktop */
+@media (min-width: 1024px) {
+  .mobile-header { display: none !important; }
+  #app-header { display: none !important; }
+}
+
+/* 3. BOTTOM NAV MOBILE (Collapse Effect) */
 .bottom-nav {
-  position: fixed; 
-  bottom: calc(14px + var(--safe-bottom)); 
+  position: fixed;
+  bottom: calc(14px + var(--safe-bottom));
   left: 50%; transform: translateX(-50%);
   width: calc(100% - 32px); max-width: 430px; height: 64px;
   background: var(--glass-bg);
@@ -408,9 +391,9 @@ body {
 }
 .nav-item {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 3px; color: var(--text-sec); font-size: 10px; font-weight: 600; 
+  gap: 3px; color: var(--text-sec); font-size: 10px; font-weight: 600;
   letter-spacing: -0.01em; text-decoration: none;
-  transition: transform 0.28s var(--tactile-curve), color 0.2s ease; 
+  transition: transform 0.28s var(--tactile-curve), color 0.2s ease;
   padding: 6px 12px; border-radius: 22px; min-width: 58px;
 }
 .nav-item.active { color: var(--pupr-blue); background: var(--pupr-blue-soft); }
@@ -421,52 +404,7 @@ body {
 .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .tabular-nums { font-variant-numeric: tabular-nums; }
 
-/* ============================================================
-   Penyempurnaan Efek Scroll & iOS Dark Mode di design-system.css
-   ============================================================ */
-
-/* 1. Efek Frosted Glass Dinamis saat Header Di-scroll */
-.mobile-header {
-  position: sticky; top: 0; z-index: 45;
-  height: calc(52px + var(--safe-top));
-  padding: var(--safe-top) 14px 0 14px;
-  display: flex; align-items: center; justify-content: space-between;
-  background: transparent;
-  border-bottom: 0.5px solid transparent;
-  transition: background-color 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
-}
-
-.mobile-header.scrolled {
-  background: var(--glass-bg); /* Mengikuti warna transparan dinamis light/dark */
-  backdrop-filter: blur(25px) saturate(180%);
-  -webkit-backdrop-filter: blur(25px) saturate(180%);
-  border-bottom: 0.5px solid var(--border-strong);
-}
-
-/* 2. Animasi Judul Tengah Muncul saat Scroll */
-.nav-center-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%) translateY(10px);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-main);
-  opacity: 0;
-  pointer-events: none;
-  max-width: 45%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: opacity 0.25s cubic-bezier(0.32, 0.72, 0, 1), transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.mobile-header.scrolled .nav-center-title {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-/* 3. Garis Tepi (Hairline Border) yang Lebih Tajam di Dark Mode */
+/* 3. GARIS TEPI (HAIRLINE) LEBIH TAJAM DI DARK MODE */
 [data-theme="dark"] .ios-card,
 [data-theme="dark"] .glass-panel {
   border: 0.5px solid rgba(255, 255, 255, 0.12);
