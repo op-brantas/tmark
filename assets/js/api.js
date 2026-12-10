@@ -75,28 +75,20 @@ export async function deletePegawai(idPetugas) {
 }
 
 // ------------------------------------------------------------
-// LAPORAN
+// LAPORAN (Lapkin) — melalui VIEW v_laporan_foto
 // ------------------------------------------------------------
 export async function getLaporanByPetugas(idPetugas) {
   const { data, error } = await client()
-    .from('v_laporan_foto') // <-- Baca dari VIEW, bukan tabel 'laporan'
+    .from('v_laporan_foto')
     .select('*')
     .eq('id_petugas', idPetugas)
     .order('created_at', { ascending: false });
   return { data: data || [], error };
 }
 
-export async function getLaporanKelompok(idPetugas) {
-  const { data, error } = await client()
-    .from(TABLES.laporanPeserta)
-    .select('id, laporan!inner(*)')
-    .eq('id_pegawai', idPetugas);
-  return { data: data || [], error };
-}
-
 export async function createLaporan(payload) {
   const { data, error } = await client()
-    .from(TABLES.laporan)
+    .from('laporan')
     .insert([payload])
     .select()
     .maybeSingle();
@@ -104,44 +96,37 @@ export async function createLaporan(payload) {
 }
 
 // ------------------------------------------------------------
-// TUGAS
+// TUGAS — menggunakan tabel 'tugas' & 'tugas_anggota'
 // ------------------------------------------------------------
 export async function getTugasAktif(idPetugas) {
+  // Ambil tugas di mana idPetugas adalah pemberi, atau anggota tim
   const { data, error } = await client()
-    .from(TABLES.tugasPenerima)
-    .select('id')
-    .eq('id_penerima', idPetugas)
-    .neq('status_pengerjaan', 'selesai');
+    .from('tugas')
+    .select(`
+      id, judul_tugas, status, jenis_tugas,
+      tugas_anggota ( id_petugas )
+    `)
+    .or(`id_pemberi.eq.${idPetugas},tugas_anggota.id_petugas.eq.${idPetugas}`)
+    .eq('status', 'pending');
   return { data: data || [], error };
 }
 
 // ------------------------------------------------------------
-// DASHBOARD (gabungan laporan sendiri + kelompok)
+// DASHBOARD (gabungan laporan + tugas)
 // ------------------------------------------------------------
 export async function getDashboardData(idPetugas) {
-  const [ownResult, teamResult, tugasResult] = await Promise.all([
+  const [laporanResult, tugasResult] = await Promise.all([
     getLaporanByPetugas(idPetugas),
-    getLaporanKelompok(idPetugas),
     getTugasAktif(idPetugas),
   ]);
 
-  // Kalau salah satu error fatal, kembalikan error
-  if (ownResult.error) return { reports: [], tugasCount: 0, error: ownResult.error };
-
-  const combinedMap = new Map();
-  (ownResult.data || []).forEach(r => combinedMap.set(r.id, r));
-  (teamResult.data || []).forEach(p => {
-    if (p.laporan) combinedMap.set(p.laporan.id, p.laporan);
-  });
-
-  const reports = Array.from(combinedMap.values()).sort((a, b) =>
-    new Date(b.created_at || b.tanggal) - new Date(a.created_at || a.tanggal)
-  );
+  if (laporanResult.error) {
+    return { reports: [], tugasCount: 0, error: laporanResult.error };
+  }
 
   return {
-    reports,
+    reports: laporanResult.data,
     tugasCount: (tugasResult.data || []).length,
     error: null,
   };
 }
-
