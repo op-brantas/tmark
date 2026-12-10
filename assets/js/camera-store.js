@@ -1,19 +1,22 @@
-// assets/js/camera-store.js
+// assets/js/camera-store.js (FINAL - Terintegrasi Supabase)
+
+import { initSupabase } from './supabase.js';
 
 const DB_NAME = 'BBWS_Camera_DB';
 const STORE_PHOTOS = 'photos';
 const STORE_QUEUE = 'upload_queue';
+const STORE_CONTEXT = 'active_context';
 const MAX_TRIES = 10;
 
-const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwsvp4PLNRlyn3YwEPDk35bww9hbKDzjRF5ckeLPY_MEz5FBug2RJApqoxsAUU2RfLOXA/exec'; // Ganti jika URL GAS berubah
+const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwsvp4PLNRlyn3YwEPDk35bww9hbKDzjRF5ckeLPY_MEz5FBug2RJApqoxsAUU2RfLOXA/exec';
 
 const wibDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
 const photoId = (kind, mode, eventId) => (kind === 'progress' || !kind ? String(mode) : `${kind}_${eventId}`);
 let uploading = false;
 
-/* ========== DATABASE ========== */
-// Penyimpanan cadangan di memori bila IndexedDB tidak bisa dipakai sama sekali
-// (mis. browser dalam aplikasi lain, mode privat). Foto hilang jika halaman ditutup.
+// ==========================================
+// 1. DATABASE INDEXEDDB
+// ==========================================
 const mem = { photos: new Map(), queue: new Map(), seq: 1 };
 let useMem = false;
 export const isMemoryMode = () => useMem;
@@ -21,6 +24,7 @@ export const isMemoryMode = () => useMem;
 function ensureStores(db) {
   if (!db.objectStoreNames.contains(STORE_PHOTOS)) db.createObjectStore(STORE_PHOTOS, { keyPath: 'id' });
   if (!db.objectStoreNames.contains(STORE_QUEUE)) db.createObjectStore(STORE_QUEUE, { keyPath: 'id', autoIncrement: true });
+  if (!db.objectStoreNames.contains(STORE_CONTEXT)) db.createObjectStore(STORE_CONTEXT, { keyPath: 'key' });
 }
 
 function openDB(version) {
@@ -37,10 +41,9 @@ let dbPromise = null;
 export function initDB() {
   if (dbPromise) return dbPromise;
   dbPromise = (async () => {
-    if (!window.indexedDB) throw new Error('IndexedDB tidak tersedia di browser ini');
+    if (!window.indexedDB) throw new Error('IndexedDB tidak tersedia');
     let db = await openDB();
-    // database lama bisa saja belum punya salah satu store: naikkan versi agar dibuat
-    if (!db.objectStoreNames.contains(STORE_PHOTOS) || !db.objectStoreNames.contains(STORE_QUEUE)) {
+    if (!db.objectStoreNames.contains(STORE_PHOTOS) || !db.objectStoreNames.contains(STORE_QUEUE) || !db.objectStoreNames.contains(STORE_CONTEXT)) {
       const v = db.version + 1; db.close(); db = await openDB(v);
     }
     db.onversionchange = () => { db.close(); dbPromise = null; };
@@ -56,8 +59,6 @@ async function ready() {
   try { await initDB(); return true; } catch (e) { console.warn('IndexedDB gagal, pakai memori:', e); useMem = true; return false; }
 }
 
-// Satu operasi = satu transaksi. Selesai hanya setelah transaksi benar-benar commit,
-// sehingga error kuota/penyimpanan penuh ikut tertangkap.
 function run(name, mode, fn) {
   return initDB().then((db) => new Promise((resolve, reject) => {
     const t = db.transaction(name, mode);
@@ -70,7 +71,6 @@ function run(name, mode, fn) {
 }
 
 const memMap = (name) => (name === STORE_PHOTOS ? mem.photos : mem.queue);
-
 async function dbAll(name) { return (await ready()) ? run(name, 'readonly', (s) => s.getAll()) : [...memMap(name).values()]; }
 async function dbGet(name, key) { return (await ready()) ? run(name, 'readonly', (s) => s.get(key)) : memMap(name).get(key); }
 async function dbDel(name, key) { if (await ready()) return run(name, 'readwrite', (s) => s.delete(key)); memMap(name).delete(key); }
@@ -84,26 +84,42 @@ async function dbAdd(name, row) {
   row.id = mem.seq++; memMap(name).set(row.id, row); return row.id;
 }
 
-// Minta browser agar data tidak dihapus otomatis saat memori HP menipis
 export function requestPersistence() { try { return navigator.storage?.persist?.(); } catch (_) { return null; } }
 
-/* ========== TUGAS AKTIF ========== */
-// Tugas yang sedang dikerjakan: diisi tugas.html lewat sessionStorage/localStorage
-// ('bbws_active_task' = JSON {id, judul, nama_saluran, daerah_irigasi, progres, returnUrl})
-// atau lewat query ?tugas=ID&judul=...&progres=50. Jika Anda sudah punya versi sendiri, pakai yang itu.
-export async function getActiveTaskContext() {
-  try {
-    const raw = sessionStorage.getItem('bbws_active_task') || localStorage.getItem('bbws_active_task');
-    if (raw) return JSON.parse(raw);
-  } catch (_) {}
-  const q = new URLSearchParams(location.search), id = q.get('tugas');
-  if (!id) return null;
-  const ret = q.get('return') || '';
-  return { id, judul: q.get('judul') || '', progres: q.get('progres') || null, returnUrl: /^[\w./-]+\.html$/.test(ret) ? ret : null };
+// ==========================================
+// 2. KONTEKS (Sesi & Tugas)
+// ==========================================
+export async function saveActiveTaskContext(contextData) {
+  await dbPut(STORE_CONTEXT, { key: 'current_task', data: contextData, updatedAt: Date.now() });
+  return true;
 }
 
-/* ========== FOTO LOKAL ========== */
-// Foto progres memakai id '0' / '50' / '100' (slot form Lapkin). Foto kondisi/tugas memakai id unik.
+export async function getActiveTaskContext() {
+  const row = await dbGet(STORE_CONTEXT, 'current_task');
+  if (row?.data) return row.data;
+  const raw = sessionStorage.getItem('bbws_active_task') || localStorage.getItem('bbws_active_task');
+  if (raw) try { return JSON.parse(raw); } catch (_) {}
+  return null;
+}
+
+async function getSesiRecord() { return (await dbGet(STORE_CONTEXT, 'sesi'))?.data || null; }
+async function putSesiRecord(data) { await dbPut(STORE_CONTEXT, { key: 'sesi', data, updatedAt: Date.now() }); }
+
+async function getOrCreateSesi(idPetugas) {
+  let s = await getSesiRecord();
+  if (!s || s.id_petugas !== idPetugas) {
+    s = { id: crypto.randomUUID(), id_petugas: idPetugas, synced: false, createdAt: Date.now() };
+    await putSesiRecord(s);
+  }
+  return s;
+}
+
+export async function getSesiId() { return (await getSesiRecord())?.id || null; }
+export async function endSesi() { await dbDel(STORE_CONTEXT, 'sesi'); return true; }
+
+// ==========================================
+// 3. FOTO LOKAL
+// ==========================================
 export async function savePhotoLocally(mode, base64Data, meta) {
   const row = { id: photoId(meta?.kind, mode, meta?.event_id), imageData: base64Data, meta, timestamp: Date.now() };
   await dbPut(STORE_PHOTOS, row);
@@ -116,13 +132,11 @@ export async function getLocalPhotos() {
   return result;
 }
 
-// Hanya mengosongkan slot progres 0/50/100 (setelah laporan terkirim). Foto tugas/kondisi tidak ikut terhapus.
 export async function clearLocalPhotos() {
   for (const k of ['0', '50', '100']) await dbDel(STORE_PHOTOS, k);
   return true;
 }
 
-// Bersihkan foto kondisi/tugas dan antrean sukses yang lebih tua dari N hari.
 export async function pruneOld(days = 7) {
   const limit = Date.now() - days * 86400000;
   for (const p of await dbAll(STORE_PHOTOS)) {
@@ -133,88 +147,138 @@ export async function pruneOld(days = 7) {
   }
 }
 
-/* ========== ANTREAN UPLOAD ========== */
+// ==========================================
+// 4. ANTREAN UPLOAD & SUPABASE
+// ==========================================
 export async function addToUploadQueue(mode, base64Data, meta) {
-  return dbAdd(STORE_QUEUE, { mode, imageData: base64Data, meta, status: 'pending', logSent: false, tries: 0, createdAt: Date.now() });
+  const modeStr = String(mode);
+  const idPetugas = meta?.petugas_id || meta?.id_petugas;
+  if (!idPetugas) throw new Error('petugas_id tidak ada pada meta');
+
+  const sesi = await getOrCreateSesi(idPetugas);
+  const eventId = crypto.randomUUID();
+
+  // Simpan ke Antrean
+  const queueId = await dbAdd(STORE_QUEUE, {
+    event_id: eventId,
+    sesi_id: sesi.id,
+    mode: modeStr,
+    imageData: base64Data,
+    meta: { ...meta, event_id: eventId },
+    status: 'pending',
+    tries: 0,
+    createdAt: Date.now()
+  });
+
+  // Tambahkan event_id ke data foto lokal
+  const photo = await dbGet(STORE_PHOTOS, photoId(meta?.kind, mode, null));
+  if (photo) {
+    photo.meta = { ...photo.meta, event_id: eventId, sesi_id: sesi.id };
+    await dbPut(STORE_PHOTOS, photo);
+  }
+
+  return eventId;
 }
 
-// Foto yang sudah tersimpan tetapi belum masuk antrean (mis. antrean sempat gagal) dimasukkan lagi.
-async function requeueOrphans() {
+async function sendLogToSupabase(item) {
+  const client = initSupabase();
+  if (!client) return false;
+
   try {
-    const [photos, queue] = await Promise.all([dbAll(STORE_PHOTOS), dbAll(STORE_QUEUE)]);
-    const have = new Set(queue.map((i) => i.meta?.event_id));
-    for (const p of photos) {
-      const m = p.meta;
-      if (m && m.event_id && m.drive_status !== 'uploaded' && p.imageData && !have.has(m.event_id)) {
-        await addToUploadQueue(String(m.mode ?? p.id), p.imageData, m);
+    // 1. Pastikan Sesi ada
+    if (item.sesi_id) {
+      const { data: sesiData } = await client.from('sesi').select('id').eq('id', item.sesi_id).maybeSingle();
+      if (!sesiData) {
+        await client.from('sesi').insert({ id: item.sesi_id, id_petugas: item.meta.petugas_id });
       }
     }
-  } catch (e) { console.warn('requeueOrphans:', e); }
+
+    // 2. Kirim Log Foto
+    const payload = {
+      event_id: item.event_id,
+      sesi_id: item.sesi_id,
+      id_petugas: item.meta.petugas_id,
+      jenis_foto: item.meta.kind === 'tugas' ? 'tugas' : 'progress',
+      progres: String(item.mode),
+      status: 'antrian',
+      lat: item.meta.lat || null,
+      lng: item.meta.lng || null,
+      captured_at: item.meta.captured_at || new Date().toISOString()
+    };
+    
+    const { error } = await client.from('log_foto').insert(payload);
+    if (error && error.code !== '23505') throw error;
+    
+    return true;
+  } catch (err) {
+    console.warn('Gagal kirim log ke Supabase:', err);
+    return false;
+  }
 }
 
-// Catatan kirim -> spreadsheet (GAS upsert berdasarkan event_id).
-// Untuk Supabase: supabase.from('foto_progres_log').upsert(row, { onConflict: 'event_id' })
-async function sendLog(it, status) {
-  const m = it.meta;
-  try {
-    const res = await fetch(GAS_UPLOAD_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'log_foto', event_id: m.event_id, status, kind: m.kind, template: m.template, progres: it.mode,
-        id_petugas: m.petugas_id, nama_petugas: m.petugas_nama, daerah_irigasi: m.daerah_irigasi, tugas_id: m.tugas_id,
-        captured_at: m.captured_at, time_source: m.time_source, gps_status: m.gps_status, lat: m.lat, lng: m.lng,
-        address: m.address, drive_id: it.drive_id || '', drive_url: it.drive_url || '', tries: it.tries || 0
-      })
-    });
-    return res.ok;
-  } catch (_) { return false; }
-}
-
+// ==========================================
+// 5. PROSES ANTREAN
+// ==========================================
 export async function processUploadQueue() {
   if (uploading || !navigator.onLine) return;
   uploading = true;
   try {
-    await requeueOrphans();
     const items = (await dbAll(STORE_QUEUE)).filter((i) => i.status !== 'success' && i.imageData && (i.tries || 0) < MAX_TRIES);
+    
     for (const item of items) {
-      if (!item.logSent) { item.logSent = await sendLog(item, 'antrian'); await dbPut(STORE_QUEUE, item); }
-      item.status = 'uploading'; await dbPut(STORE_QUEUE, item);
+      // 1. Kirim Log ke Supabase (Outbox)
+      if (!item.logSynced) {
+        item.logSynced = await sendLogToSupabase(item);
+        await dbPut(STORE_QUEUE, item);
+      }
+
+      // 2. Upload ke GAS
+      item.status = 'uploading';
+      await dbPut(STORE_QUEUE, item);
+      
       try {
         const m = item.meta;
         const res = await fetch(GAS_UPLOAD_URL, {
           method: 'POST',
           body: JSON.stringify({
-            action: 'upload_foto_sesi', event_id: m.event_id, kind: m.kind,
-            filename: `BBWS_${m.petugas_id}_${m.kind}_${item.mode}pct_${String(m.event_id).slice(0, 8)}.jpg`,
-            mimeType: 'image/jpeg', base64: item.imageData.split(',')[1],
-            id_petugas: m.petugas_id, nama_petugas: m.petugas_nama, daerah_irigasi: m.daerah_irigasi,
-            progres: item.mode, lat: m.lat, lng: m.lng, address: m.address, captured_at: m.captured_at
+            action: 'upload_foto',
+            event_id: item.event_id,
+            filename: `${item.event_id}.jpg`,
+            mimeType: 'image/jpeg',
+            id_petugas: m.petugas_id,
+            base64: item.imageData.split(',')[1]
           })
         });
+        
         const r = await res.json();
         if (r.status === 'success' || r.fileId) {
           item.status = 'success';
           item.drive_id = r.fileId;
-          item.drive_url = r.url || `https://drive.google.com/file/d/${r.fileId}/view`;
-          item.imageData = null; // hemat memori; salinan tetap ada di store foto
+          item.drive_url = r.url;
+          item.imageData = null; // Hapus base64 dari antrean setelah sukses
           await dbPut(STORE_QUEUE, item);
 
-          const p = await dbGet(STORE_PHOTOS, photoId(m.kind, item.mode, m.event_id));
-          if (p && p.meta.event_id === m.event_id) {
-            p.meta.drive_status = 'uploaded'; p.meta.drive_id = r.fileId; p.meta.drive_url = item.drive_url;
+          // Update data foto lokal agar sinkron
+          const p = await dbGet(STORE_PHOTOS, photoId(m.kind, item.mode, item.event_id));
+          if (p && p.meta.event_id === item.event_id) {
+            p.meta.drive_status = 'uploaded';
+            p.meta.drive_id = r.fileId;
             await dbPut(STORE_PHOTOS, p);
           }
-          await sendLog(item, 'terkirim');
-        } else throw new Error('upload ditolak');
-      } catch (_) {
-        item.status = 'failed'; item.tries = (item.tries || 0) + 1; await dbPut(STORE_QUEUE, item);
-        await sendLog(item, 'gagal');
+        } else {
+          throw new Error('Upload ditolak oleh GAS');
+        }
+      } catch (err) {
+        item.status = 'failed';
+        item.tries = (item.tries || 0) + 1;
+        await dbPut(STORE_QUEUE, item);
       }
     }
-  } finally { uploading = false; }
+  } finally {
+    uploading = false;
+  }
 }
 
-// Status foto progres hari ini (WIB): { '0': 'success', '50': 'pending' }
 export async function getTodayProgress() {
   const today = wibDay(Date.now()), out = {};
   const rank = { success: 3, uploading: 2, pending: 1, failed: 1 };
