@@ -99,16 +99,28 @@ export async function createLaporan(payload) {
 // TUGAS — menggunakan tabel 'tugas' & 'tugas_anggota'
 // ------------------------------------------------------------
 export async function getTugasAktif(idPetugas) {
-  // Ambil tugas di mana idPetugas adalah pemberi, atau anggota tim
-  const { data, error } = await client()
+  // 1. Ambil tugas yang SAYA berikan (sebagai staf pengamat)
+  const { data: tugasDiberikan } = await client()
     .from('tugas')
-    .select(`
-      id, judul_tugas, status, jenis_tugas,
-      tugas_anggota ( id_petugas )
-    `)
-    .or(`id_pemberi.eq.${idPetugas},tugas_anggota.id_petugas.eq.${idPetugas}`)
+    .select('id, judul_tugas, status, jenis_tugas')
+    .eq('id_pemberi', idPetugas)
     .eq('status', 'pending');
-  return { data: data || [], error };
+
+  // 2. Ambil tugas yang SAYA terima (sebagai anggota)
+  const { data: tugasDiterima } = await client()
+    .from('tugas_anggota')
+    .select('id_tugas, tugas!inner(id, judul_tugas, status, jenis_tugas)')
+    .eq('id_petugas', idPetugas)
+    .eq('tugas.status', 'pending');
+
+  // Gabungkan
+  const allTasks = new Map();
+  (tugasDiberikan || []).forEach(t => allTasks.set(t.id, t));
+  (tugasDiterima || []).forEach(a => {
+    if (a.tugas) allTasks.set(a.tugas.id, a.tugas);
+  });
+
+  return { data: Array.from(allTasks.values()), error: null };
 }
 
 // ------------------------------------------------------------
