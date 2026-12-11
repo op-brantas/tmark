@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
+  <title>Raport Kinerja - BBWS Brantas</title>
+
+  <script>
+    (function () {
+      const saved = localStorage.getItem('bbws_theme');
+      const theme = saved === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['selector', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'],
+            mono: ['"SF Mono"', 'JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="assets/css/design-system.css">
+
+  <style>
+    .raport-hero {
+      position: relative; overflow: hidden; color: #fff;
+      background: linear-gradient(145deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%);
+      border-radius: 26px;
+      box-shadow: 0 16px 32px -10px rgba(29, 78, 216, .35), inset 0 1px 1px rgba(255, 255, 255, .25);
+    }
+    .raport-hero::after {
+      content: ''; position: absolute; right: -40px; top: -60px; width: 260px; height: 260px; pointer-events: none;
+      background: radial-gradient(circle, rgba(255, 255, 255, .2) 0%, transparent 70%);
+    }
+    .stat-num { font-size: 26px; line-height: 1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+    /* Chart bar sederhana */
+    .bar-wrap { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+    .bar { width: 100%; border-radius: 6px 6px 4px 4px; min-height: 4px; transition: height 0.4s var(--tactile-curve); }
+    .bar-label { font-size: 10px; font-weight: 700; color: var(--text-sec); }
+
+    .group { background: var(--bg-app-2); border-radius: var(--radius-lg); border: .5px solid var(--border-soft); overflow: hidden; box-shadow: var(--shadow-sm); }
+    .group-label { padding: 0 6px 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-sec); }
+
+    /* Filter chip */
+    .chip { padding: 6px 14px; border-radius: 9999px; font-size: 13px; font-weight: 700; color: var(--text-main); background: var(--bg-app); border: .5px solid var(--border-soft); cursor: pointer; transition: all 0.2s; }
+    .chip.active { background: var(--pupr-blue); color: #fff; border-color: var(--pupr-blue); }
+
+    /* Row laporan */
+    .report-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; position: relative; transition: background-color 0.15s ease; }
+    .report-row + .report-row::before { content: ''; position: absolute; top: 0; left: 56px; right: 0; height: .5px; background: var(--border-strong); }
+    .report-row:active { background: var(--row-pressed, rgba(118, 118, 128, 0.08)); }
+
+    .badge { padding: 3px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
+    .badge-disetujui { background: rgba(52, 199, 89, .15); color: #248A3D; }
+    .badge-menunggu { background: rgba(255, 159, 10, .15); color: #B25000; }
+    .badge-revisi { background: rgba(255, 59, 48, .15); color: #D70015; }
+    .badge-ditolak { background: rgba(255, 59, 48, .15); color: #D70015; }
+    .badge-menunggu_foto { background: rgba(142, 142, 147, .15); color: #6B7280; }
+  </style>
+</head>
+
+<body class="font-sans antialiased">
+
+  <div id="app-sidebar"></div>
+
+  <div class="main-content lg:pl-[260px] transition-all duration-300">
+    <div id="app-header"></div>
+
+    <main class="max-w-2xl mx-auto px-4 sm:px-6 pt-2 pb-10 sm:py-6 space-y-5">
+
+      <!-- Judul Desktop -->
+      <div id="largeTitleBlock" class="hidden lg:block">
+        <h1 class="text-3xl font-extrabold text-[var(--text-main)] tracking-tight">Raport Kinerja</h1>
+        <p class="text-sm font-medium text-[var(--text-sec)] mt-1">Rekap laporan dan penilaian kinerja Anda.</p>
+      </div>
+
+      <!-- Hero Ringkasan -->
+      <section class="raport-hero p-5">
+        <div class="relative z-10">
+          <p class="text-[11px] font-bold tracking-widest uppercase text-blue-100/80">Performa Saya</p>
+          <h2 id="heroName" class="text-2xl font-extrabold mt-1 leading-tight">Memuat...</h2>
+          <p id="heroRole" class="text-[13px] text-blue-100/80 mt-0.5">-</p>
+
+          <div class="grid grid-cols-3 gap-3 mt-4">
+            <div class="text-center">
+              <p id="heroTotal" class="stat-num">0</p>
+              <p class="text-[10px] font-semibold text-blue-100/80 mt-1 uppercase tracking-wider">Total</p>
+            </div>
+            <div class="text-center">
+              <p id="heroVerif" class="stat-num text-[#34C759]">0</p>
+              <p class="text-[10px] font-semibold text-blue-100/80 mt-1 uppercase tracking-wider">Disetujui</p>
+            </div>
+            <div class="text-center">
+              <p id="heroMenunggu" class="stat-num text-[#FFCC00]">0</p>
+              <p class="text-[10px] font-semibold text-blue-100/80 mt-1 uppercase tracking-wider">Menunggu</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter Periode -->
+      <section>
+        <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+          <button class="chip active" data-range="week">Minggu Ini</button>
+          <button class="chip" data-range="month">Bulan Ini</button>
+          <button class="chip" data-range="year">Tahun Ini</button>
+          <button class="chip" data-range="all">Semua</button>
+        </div>
+      </section>
+
+      <!-- Grafik Volume Pekerjaan -->
+      <section>
+        <div class="flex justify-between items-end mb-2 px-0.5">
+          <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Volume Pekerjaan</h2>
+          <span class="text-[11px] font-semibold text-[var(--text-sec)]" id="chartSubtitle">7 hari terakhir</span>
+        </div>
+        <div class="ios-card p-4">
+          <div class="bar-wrap" id="chartBars">
+            <div class="text-center w-full py-8 text-sm text-[var(--text-sec)]">Memuat...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rincian Volume -->
+      <section>
+        <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight mb-2 px-0.5">Rincian Volume</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="ios-card p-4">
+            <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Luas Area</p>
+            <p id="volLuas" class="stat-num text-[var(--pupr-blue)] mt-1">0</p>
+            <p class="text-[10px] text-[var(--text-sec)] mt-0.5">m²</p>
+          </div>
+          <div class="ios-card p-4">
+            <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Panjang Saluran</p>
+            <p id="volPanjang" class="stat-num text-[#FF9F0A] mt-1">0</p>
+            <p class="text-[10px] text-[var(--text-sec)] mt-0.5">meter</p>
+          </div>
+          <div class="ios-card p-4">
+            <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Angkat Sedimen</p>
+            <p id="volSedimen" class="stat-num text-[#34C759] mt-1">0</p>
+            <p class="text-[10px] text-[var(--text-sec)] mt-0.5">m³</p>
+          </div>
+          <div class="ios-card p-4">
+            <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Bersih Sampah</p>
+            <p id="volSampah" class="stat-num text-[#AF52DE] mt-1">0</p>
+            <p class="text-[10px] text-[var(--text-sec)] mt-0.5">m³</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Daftar Laporan -->
+      <section>
+        <div class="flex justify-between items-end mb-2 px-0.5">
+          <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Daftar Laporan</h2>
+          <span id="listCount" class="text-[11px] font-semibold text-[var(--text-sec)]">0 laporan</span>
+        </div>
+        <div id="reportList" class="ios-card overflow-hidden">
+          <div class="text-center py-8 text-sm text-[var(--text-sec)]">Memuat...</div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="app-bottom-nav"></div>
+
+  <!-- MODAL DETAIL LAPORAN -->
+  <div id="detailModal" class="hidden fixed inset-0 z-[100] bg-black/50 backdrop-blur-md flex-col justify-center items-center p-4">
+    <div class="ios-card bg-[var(--glass-card-bg)] w-full max-w-lg max-h-[88dvh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-[var(--border-strong)]">
+      <div class="flex justify-between items-start gap-3 border-b border-[var(--border-soft)] pb-3">
+        <div>
+          <span id="detStatus" class="badge badge-menunggu">MENUNGGU</span>
+          <h3 id="detJudul" class="text-[17px] font-extrabold text-[var(--text-main)] mt-1.5">Detail Laporan</h3>
+          <p id="detSub" class="text-[12px] text-[var(--text-sec)] mt-0.5">-</p>
+        </div>
+        <button onclick="closeDetail()" class="w-8 h-8 rounded-full bg-[rgba(118,118,128,0.12)] flex items-center justify-center text-[var(--text-sec)] ios-tap">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div>
+        <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider mb-2">Dokumentasi Foto</p>
+        <div class="grid grid-cols-3 gap-2" id="detPhotos"></div>
+      </div>
+
+      <div class="bg-[rgba(118,118,128,0.06)] rounded-2xl p-4 space-y-2 text-[13px]">
+        <div class="flex justify-between gap-2"><span class="text-[var(--text-sec)]">Lokasi</span><span id="detLokasi" class="font-bold text-right">-</span></div>
+        <div class="flex justify-between gap-2"><span class="text-[var(--text-sec)]">Tanggal</span><span id="detTanggal" class="font-bold">-</span></div>
+        <div class="flex justify-between gap-2"><span class="text-[var(--text-sec)]">Metode</span><span id="detMetode" class="font-bold">-</span></div>
+        <div class="flex justify-between gap-2"><span class="text-[var(--text-sec)]">Volume</span><span id="detVolume" class="font-bold text-right">-</span></div>
+        <div class="pt-2 border-t border-[var(--border-soft)]">
+          <p class="text-[var(--text-sec)] mb-1">Uraian Kegiatan</p>
+          <p id="detUraian" class="font-medium">-</p>
+        </div>
+        <div class="pt-2 border-t border-[var(--border-soft)]">
+          <p class="text-[var(--text-sec)] mb-1">Catatan</p>
+          <p id="detCatatan" class="font-medium">-</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { checkSession, getDriveImageUrl, initSupabase } from './assets/js/supabase.js';
+    import { getDashboardData } from './assets/js/api.js';
+    import { getCachedProfile } from './assets/js/guard.js';
+    import { renderLayout, updateLayoutProfile } from './assets/js/layout.js';
+    import { toast } from './assets/js/ui.js';
+    import { COLUMNS, ROLE_LABELS } from './assets/js/config.js';
+
+    const $ = (id) => document.getElementById(id);
+    const client = initSupabase();
+    const icons = () => { if (window.lucide) lucide.createIcons(); };
+
+    let currentProfile = null;
+    let allReports = [];
+    let filteredReports = [];
+    let currentRange = 'week';
+
+    /* ============================================================
+       INIT
+       ============================================================ */
+    (async function init() {
+      const cached = getCachedProfile();
+      renderLayout('raport', 'Raport Kinerja', cached, { alwaysShowCenterTitle: true });
+      bindEvents();
+      icons();
+
+      if (cached) { currentProfile = cached; renderHeader(cached); }
+
+      const session = await checkSession();
+      if (!session?.profile) { window.location.href = 'index.html'; return; }
+      currentProfile = session.profile;
+      updateLayoutProfile(currentProfile, 'Raport Kinerja');
+      renderHeader(currentProfile);
+
+      await loadReports();
+    })();
+
+    function renderHeader(p) {
+      $('heroName').textContent = p.nama || 'Petugas';
+      $('heroRole').textContent = ROLE_LABELS[p.role] || p.jabatan || '-';
+    }
+
+    /* ============================================================
+       LOAD DATA
+       ============================================================ */
+    async function loadReports() {
+      const result = await getDashboardData(currentProfile[COLUMNS.users.id]);
+      if (result.error) {
+        toast('Gagal memuat laporan: ' + result.error.message, 'error');
+        $('reportList').innerHTML = `<div class="text-center py-8 text-sm text-[var(--danger)]">Gagal memuat laporan.</div>`;
+        return;
+      }
+      allReports = result.reports || [];
+      applyFilter();
+    }
+
+    function applyFilter() {
+      const now = new Date();
+      let cutoff = 0;
+      if (currentRange === 'week') {
+        const start = new Date(now); start.setDate(now.getDate() - now.getDay()); start.setHours(0, 0, 0, 0);
+        cutoff = start.getTime();
+      } else if (currentRange === 'month') {
+        cutoff = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      } else if (currentRange === 'year') {
+        cutoff = new Date(now.getFullYear(), 0, 1).getTime();
+      }
+
+      filteredReports = allReports.filter(r => {
+        const t = new Date(r.tanggal || r.created_at).getTime();
+        return t >= cutoff;
+      });
+
+      renderSummary();
+      renderChart();
+      renderVolume();
+      renderList();
+    }
+
+    /* ============================================================
+       RINGKASAN HERO
+       ============================================================ */
+    function renderSummary() {
+      const total = filteredReports.length;
+      const verif = filteredReports.filter(r => r.status_verifikasi === 'disetujui').length;
+      const menunggu = filteredReports.filter(r =>
+        ['menunggu', 'menunggu_foto'].includes(r.status_verifikasi)
+      ).length;
+
+      $('heroTotal').textContent = total;
+      $('heroVerif').textContent = verif;
+      $('heroMenunggu').textContent = menunggu;
+    }
+
+    /* ============================================================
+       CHART VOLUME
+       ============================================================ */
+    function renderChart() {
+      const container = $('chartBars');
+      const days = currentRange === 'week' ? 7 : (currentRange === 'month' ? 30 : 12);
+      const isWeekly = currentRange === 'week';
+
+      const buckets = [];
+      const now = new Date();
+
+      if (isWeekly) {
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(now); d.setDate(now.getDate() - i);
+          const iso = d.toISOString().split('T')[0];
+          const label = d.toLocaleDateString('id-ID', { weekday: 'short' }).slice(0, 2);
+          buckets.push({ label, value: 0, iso });
+        }
+      } else {
+        // Untuk bulan/tahun, kelompokkan per 3 hari agar chart tetap terbaca
+        const step = currentRange === 'year' ? 1 : 3;
+        for (let i = Math.ceil(days / step) - 1; i >= 0; i--) {
+          const d = new Date(now); d.setDate(now.getDate() - i * step);
+          const label = currentRange === 'year' ? d.toLocaleDateString('id-ID', { month: 'short' }) : String(d.getDate());
+          buckets.push({ label, value: 0, iso: d.toISOString().split('T')[0], step });
+        }
+      }
+
+      filteredReports.forEach(r => {
+        const iso = r.tanggal || r.created_at?.split('T')[0];
+        if (!iso) return;
+        const vol = (parseFloat(r.luas_area_m2) || 0) + (parseFloat(r.panjang_saluran_m) || 0) * 10 + (parseFloat(r.angkat_sedimen_m3) || 0) * 5;
+        const bucket = buckets.find(b => b.iso === iso);
+        if (bucket) bucket.value += vol;
+      });
+
+      const max = Math.max(...buckets.map(b => b.value), 1);
+      container.innerHTML = buckets.map(b => {
+        const h = Math.round((b.value / max) * 100);
+        return `
+          <div class="bar-col">
+            <div class="bar" style="height: ${Math.max(h, 3)}%; background: linear-gradient(180deg, #0A84FF, #0066CC);"></div>
+            <span class="bar-label">${b.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      $('chartSubtitle').textContent = isWeekly ? '7 hari terakhir' : `${days} hari terakhir`;
+    }
+
+    /* ============================================================
+       VOLUME PEKERJAAN
+       ============================================================ */
+    function renderVolume() {
+      const sum = (field) => filteredReports.reduce((acc, r) => acc + (parseFloat(r[field]) || 0), 0);
+      $('volLuas').textContent = fmtNum(sum('luas_area_m2'));
+      $('volPanjang').textContent = fmtNum(sum('panjang_saluran_m'));
+      $('volSedimen').textContent = fmtNum(sum('angkat_sedimen_m3'));
+      $('volSampah').textContent = fmtNum(sum('pembersihan_sampah_m3'));
+    }
+
+    function fmtNum(n) {
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'rb';
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    /* ============================================================
+       DAFTAR LAPORAN
+       ============================================================ */
+    function renderList() {
+      const list = $('reportList');
+      $('listCount').textContent = `${filteredReports.length} laporan`;
+
+      if (filteredReports.length === 0) {
+        list.innerHTML = `<div class="text-center py-10 px-4"><i data-lucide="inbox" class="w-10 h-10 mx-auto text-[var(--text-sec)] opacity-40 mb-2"></i><p class="text-[15px] font-bold text-[var(--text-main)]">Belum ada laporan</p><p class="text-[12px] text-[var(--text-sec)] mt-1">Laporan pada periode ini akan tampil di sini.</p></div>`;
+        icons();
+        return;
+      }
+
+      list.innerHTML = filteredReports.slice(0, 50).map((r, i) => {
+        const badge = statusBadge(r.status_verifikasi);
+        const thumb = getDriveImageUrl(r.foto_100_drive_id || r.foto_0_drive_id, 'assets/img/pegawai.png');
+        const judul = r.nama_saluran || r.jenis_pekerjaan || 'Laporan Harian';
+        const tanggal = fmtDate(r.tanggal || r.created_at);
+        return `
+          <div class="report-row" data-idx="${i}">
+            <img src="${thumb}" class="w-11 h-11 rounded-[10px] object-cover bg-slate-200 shrink-0" onerror="this.src='assets/img/pegawai.png'">
+            <div class="flex-1 min-w-0">
+              <p class="text-[14px] font-bold text-[var(--text-main)] truncate">${escapeHtml(judul)}</p>
+              <p class="text-[12px] text-[var(--text-sec)] truncate mt-0.5">${escapeHtml(r.daerah_irigasi || '-')} • ${tanggal}</p>
+            </div>
+            <span class="badge ${badge.class}">${badge.label}</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-[var(--text-sec)] shrink-0"></i>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.report-row').forEach(row => {
+        row.addEventListener('click', () => openDetail(parseInt(row.dataset.idx, 10)));
+      });
+      icons();
+    }
+
+    function statusBadge(status) {
+      switch (status) {
+        case 'disetujui': return { class: 'badge-disetujui', label: 'Disetujui' };
+        case 'revisi': return { class: 'badge-revisi', label: 'Revisi' };
+        case 'ditolak': return { class: 'badge-ditolak', label: 'Ditolak' };
+        case 'menunggu_foto': return { class: 'badge-menunggu_foto', label: 'Menunggu Foto' };
+        default: return { class: 'badge-menunggu', label: 'Menunggu' };
+      }
+    }
+
+    function fmtDate(v) {
+      if (!v) return '-';
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00') : new Date(v);
+      return isNaN(d) ? '-' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    /* ============================================================
+       MODAL DETAIL
+       ============================================================ */
+    function openDetail(idx) {
+      const r = filteredReports[idx];
+      if (!r) return;
+
+      const badge = statusBadge(r.status_verifikasi);
+      $('detStatus').className = `badge ${badge.class}`;
+      $('detStatus').textContent = badge.label;
+      $('detJudul').textContent = r.nama_saluran || r.jenis_pekerjaan || 'Laporan';
+      $('detSub').textContent = `${r.daerah_irigasi || '-'} • ${r.kejuron || '-'}`;
+
+      const photos = [
+        { label: '0%', id: r.foto_0_drive_id },
+        { label: '50%', id: r.foto_50_drive_id },
+        { label: '100%', id: r.foto_100_drive_id }
+      ];
+      $('detPhotos').innerHTML = photos.map(p => {
+        const url = p.id ? getDriveImageUrl(p.id, '') : '';
+        return `
+          <div class="rounded-xl border border-[var(--border-soft)] bg-[rgba(118,118,128,0.06)] p-1 text-center">
+            <div class="w-full h-24 rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center">
+              ${url ? `<img src="${url}" class="w-full h-full object-cover" onerror="this.src='assets/img/pegawai.png'">` : `<span class="text-[10px] text-[var(--text-sec)]">-</span>`}
+            </div>
+            <span class="block text-[10px] font-bold text-[var(--text-main)] mt-1">${p.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      $('detLokasi').textContent = r.desa_kelurahan ? `${r.desa_kelurahan}, ${r.kecamatan}` : (r.daerah_irigasi || '-');
+      $('detTanggal').textContent = fmtDate(r.tanggal || r.created_at);
+      $('detMetode').textContent = r.metode_kerja || 'Individu';
+      const vol = [];
+      if (r.luas_area_m2) vol.push(`${r.luas_area_m2} m²`);
+      if (r.panjang_saluran_m) vol.push(`${r.panjang_saluran_m} m`);
+      if (r.angkat_sedimen_m3) vol.push(`${r.angkat_sedimen_m3} m³ sedimen`);
+      if (r.pembersihan_sampah_m3) vol.push(`${r.pembersihan_sampah_m3} m³ sampah`);
+      $('detVolume').textContent = vol.length ? vol.join(' • ') : '-';
+      $('detUraian').textContent = r.uraian_kegiatan || '-';
+      $('detCatatan').textContent = r.catatan_lapangan || r.usulan_perbaikan || '-';
+
+      $('detailModal').classList.remove('hidden');
+      $('detailModal').classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      icons();
+    }
+
+    window.closeDetail = function () {
+      $('detailModal').classList.add('hidden');
+      $('detailModal').classList.remove('flex');
+      document.body.style.overflow = '';
+    };
+
+    /* ============================================================
+       EVENTS
+       ============================================================ */
+    function bindEvents() {
+      document.querySelectorAll('.chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          currentRange = chip.dataset.range;
+          applyFilter();
+        });
+      });
+
+      $('detailModal').addEventListener('click', (e) => {
+        if (e.target === $('detailModal')) closeDetail();
+      });
+    }
+  </script>
+</body>
+</html>
