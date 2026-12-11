@@ -77,6 +77,16 @@
     .badge-revisi { background: rgba(255, 59, 48, .15); color: #D70015; }
     .badge-ditolak { background: rgba(255, 59, 48, .15); color: #D70015; }
     .badge-menunggu_foto { background: rgba(142, 142, 147, .15); color: #6B7280; }
+
+    /* Kalender */
+    .calendar-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .calendar-day { flex: 0 0 44px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; background: var(--bg-app); border: .5px solid var(--border-soft); cursor: pointer; transition: all 0.2s; }
+    .calendar-day.today { border-color: var(--pupr-blue); }
+    .calendar-day.has-report { background: var(--pupr-blue-soft); }
+    .calendar-day.active { background: var(--pupr-blue); color: #fff; }
+    .calendar-day-name { font-size: 9px; font-weight: 700; color: var(--text-sec); text-transform: uppercase; }
+    .calendar-day-num { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .calendar-day.active .calendar-day-name, .calendar-day.active .calendar-day-num { color: #fff; }
   </style>
 </head>
 
@@ -89,8 +99,8 @@
 
     <main class="max-w-2xl mx-auto px-4 sm:px-6 pt-2 pb-10 sm:py-6 space-y-5">
 
-      <!-- Large Title untuk HP (harus ada ID largeTitleBlock) -->
-      <div id="largeTitleBlock" class="lg:block">
+      <!-- Judul Besar (Large Title di HP, Judul Desktop di Layar Lebar) -->
+      <div id="largeTitleBlock">
         <h1 class="text-[26px] sm:text-3xl font-extrabold text-[var(--text-main)] tracking-tight">Raport Kinerja</h1>
         <p id="pageSubtitle" class="text-[13px] sm:text-sm font-medium text-[var(--text-sec)] mt-1">Rekap laporan dan penilaian kinerja.</p>
       </div>
@@ -118,7 +128,7 @@
         </div>
       </section>
 
-      <!-- Tab Section (untuk Staf Pengamat, Pimpinan, Admin) -->
+      <!-- Tab Section -->
       <section id="tabSection" class="hidden">
         <div class="flex gap-1 bg-[rgba(118,118,128,0.1)] p-1 rounded-2xl">
           <button class="tab-btn active" data-tab="mine">Laporan Saya</button>
@@ -127,6 +137,19 @@
         </div>
       </section>
 
+      <!-- Kalender Mingguan -->
+      <section id="calendarSection">
+        <div class="flex justify-between items-center mb-2 px-0.5">
+          <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Kalender Absensi</h2>
+          <div class="flex gap-1">
+            <button id="prevWeek" class="w-7 h-7 rounded-full bg-[var(--bg-app-2)] border border-[var(--border-soft)] flex items-center justify-center text-[var(--text-sec)] text-xs">‹</button>
+            <button id="nextWeek" class="w-7 h-7 rounded-full bg-[var(--bg-app-2)] border border-[var(--border-soft)] flex items-center justify-center text-[var(--text-sec)] text-xs">›</button>
+          </div>
+        </div>
+        <div class="calendar-strip" id="calendarStrip"></div>
+      </section>
+
+      <!-- Filter Periode -->
       <section>
         <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
           <button class="chip active" data-range="week">Minggu Ini</button>
@@ -136,7 +159,7 @@
         </div>
       </section>
 
-      <!-- Chart Section (hanya untuk tab laporan) -->
+      <!-- Chart Section -->
       <div id="chartSection">
         <section>
           <div class="flex justify-between items-end mb-2 px-0.5">
@@ -188,7 +211,7 @@
         </div>
       </section>
 
-      <!-- Monitoring Section (khusus Staf Pengamat) -->
+      <!-- Monitoring Section -->
       <section id="monitoringSection" class="hidden">
         <div class="flex justify-between items-end mb-2 px-0.5">
           <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Monitoring Anggota D.I</h2>
@@ -204,7 +227,7 @@
 
   <div id="app-bottom-nav"></div>
 
-  <!-- MODAL DETAIL LAPORAN + VERIFIKASI -->
+  <!-- MODAL DETAIL LAPORAN -->
   <div id="detailModal" class="hidden fixed inset-0 z-[100] bg-black/50 backdrop-blur-md flex-col justify-center items-center p-4">
     <div class="ios-card bg-[var(--glass-card-bg)] w-full max-w-lg max-h-[88dvh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-[var(--border-strong)]">
       <div class="flex justify-between items-start gap-3 border-b border-[var(--border-soft)] pb-3">
@@ -276,6 +299,8 @@
     let currentRange = 'week';
     let currentTab = 'mine';
     let currentDetail = null;
+    let selectedDate = new Date();
+    let weekAnchor = new Date();
 
     const role = () => currentProfile?.[COLUMNS.users.role] || '';
     const isVerifikator = () => ['staf_pengamat', 'pimpinan', 'admin'].includes(role());
@@ -284,7 +309,7 @@
 
     (async function init() {
       const cached = getCachedProfile();
-      renderLayout('raport', 'Raport Kinerja', cached, { alwaysShowCenterTitle: true });
+      renderLayout('raport', 'Raport Kinerja', cached, { alwaysShowCenterTitle: false });
       bindEvents();
       icons();
 
@@ -296,6 +321,7 @@
       updateLayoutProfile(currentProfile, 'Raport Kinerja');
       renderHeader();
       configureTabs();
+      renderCalendar();
 
       await loadAll();
     })();
@@ -373,6 +399,7 @@
       }
 
       applyFilter();
+      renderCalendar();
     }
 
     function applyFilter() {
@@ -380,6 +407,7 @@
         $('chartSection').classList.add('hidden');
         $('listSection').classList.add('hidden');
         $('monitoringSection').classList.remove('hidden');
+        $('calendarSection').classList.add('hidden');
         renderMonitoring();
         return;
       }
@@ -387,6 +415,7 @@
       $('chartSection').classList.remove('hidden');
       $('listSection').classList.remove('hidden');
       $('monitoringSection').classList.add('hidden');
+      $('calendarSection').classList.remove('hidden');
 
       const source = (currentTab === 'team') ? allTeamReports : allMyReports;
       const now = new Date();
@@ -402,6 +431,50 @@
 
       currentList = source.filter(r => new Date(r.tanggal || r.created_at).getTime() >= cutoff);
 
+      renderSummary();
+      renderChart();
+      renderVolume();
+      renderList();
+    }
+
+    function renderCalendar() {
+      const strip = $('calendarStrip');
+      const startOfWeek = new Date(weekAnchor);
+      startOfWeek.setDate(weekAnchor.getDate() - weekAnchor.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+
+      const todayIso = new Date().toISOString().split('T')[0];
+      const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+      const source = (currentTab === 'team' || currentTab === 'monitoring') ? allTeamReports : allMyReports;
+      const reportDates = new Set(source.map(r => r.tanggal || r.created_at?.split('T')[0]));
+
+      strip.innerHTML = '';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(startOfWeek);
+        d.setDate(startOfWeek.getDate() + i);
+        const iso = d.toISOString().split('T')[0];
+        const isToday = iso === todayIso;
+        const hasReport = reportDates.has(iso);
+
+        const div = document.createElement('div');
+        div.className = `calendar-day ${isToday ? 'today' : ''} ${hasReport ? 'has-report' : ''}`;
+        div.innerHTML = `
+          <span class="calendar-day-name">${dayNames[d.getDay()]}</span>
+          <span class="calendar-day-num">${d.getDate()}</span>
+        `;
+        div.addEventListener('click', () => {
+          selectedDate = d;
+          filterByDate(d);
+        });
+        strip.appendChild(div);
+      }
+    }
+
+    function filterByDate(dateObj) {
+      const iso = dateObj.toISOString().split('T')[0];
+      const source = (currentTab === 'team' || currentTab === 'monitoring') ? allTeamReports : allMyReports;
+      currentList = source.filter(r => (r.tanggal || r.created_at?.split('T')[0]) === iso);
       renderSummary();
       renderChart();
       renderVolume();
@@ -514,7 +587,6 @@
 
       const todayIso = new Date().toISOString().split('T')[0];
 
-      // Ambil laporan hari ini untuk semua anggota
       const { data: todayReports } = await client
         .from('laporan')
         .select('id_petugas, status_verifikasi')
@@ -531,7 +603,6 @@
         const reports = reportsByPetugas[m.id_petugas] || [];
         const hasReport = reports.length > 0;
         const status = hasReport ? 'Sudah Absen' : 'Belum Absen';
-        const badgeClass = hasReport ? 'bg-[#34C759]/15 text-[#248A3D]' : 'bg-[#FF3B30]/15 text-[#D70015]';
         const foto = m.foto_apps || m.foto_pegawai;
         const fotoUrl = getDriveImageUrl(foto, 'assets/img/pegawai.png');
 
@@ -542,7 +613,7 @@
               <p class="text-[14px] font-bold text-[var(--text-main)] truncate">${escapeHtml(m.nama)}</p>
               <p class="text-[12px] text-[var(--text-sec)] truncate mt-0.5">${m.role === 'ppa' ? 'PPA' : 'Pekarya'} • ${m.id_petugas}</p>
             </div>
-            <span class="badge ${badgeClass}" style="background: ${hasReport ? 'rgba(52,199,89,.15)' : 'rgba(255,59,48,.15)'}; color: ${hasReport ? '#248A3D' : '#D70015'};">${status}</span>
+            <span class="badge" style="background: ${hasReport ? 'rgba(52,199,89,.15)' : 'rgba(255,59,48,.15)'}; color: ${hasReport ? '#248A3D' : '#D70015'};">${status}</span>
           </div>
         `;
       }).join('');
@@ -569,21 +640,21 @@
 
       if (error) return toast('Gagal memuat laporan anggota', 'error');
 
-      allTeamReports = data || [];
       currentTab = 'team';
       currentRange = 'all';
       $('listTitle').textContent = `Laporan ${member.nama}`;
 
-      // Tampilkan di list section, sembunyikan monitoring
       $('monitoringSection').classList.add('hidden');
       $('chartSection').classList.remove('hidden');
       $('listSection').classList.remove('hidden');
+      $('calendarSection').classList.remove('hidden');
 
       currentList = data || [];
       renderSummary();
       renderChart();
       renderVolume();
       renderList();
+      renderCalendar();
     }
 
     function statusBadge(status) {
@@ -689,6 +760,7 @@
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'mine'));
           }
           applyFilter();
+          renderCalendar();
         });
       });
 
@@ -698,7 +770,18 @@
           btn.classList.add('active');
           currentTab = btn.dataset.tab;
           applyFilter();
+          renderCalendar();
         });
+      });
+
+      $('prevWeek').addEventListener('click', () => {
+        weekAnchor.setDate(weekAnchor.getDate() - 7);
+        renderCalendar();
+      });
+
+      $('nextWeek').addEventListener('click', () => {
+        weekAnchor.setDate(weekAnchor.getDate() + 7);
+        renderCalendar();
       });
 
       $('detailModal').addEventListener('click', (e) => {
