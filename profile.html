@@ -41,7 +41,6 @@
   <link rel="stylesheet" href="assets/css/design-system.css">
 
   <style>
-    /* ---------- Hero profil ---------- */
     .profile-hero {
       position: relative; overflow: hidden; color: #fff;
       background: linear-gradient(145deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%);
@@ -66,7 +65,6 @@
     }
     .hero-btn-wa { background: #25D366; border-color: transparent; box-shadow: 0 6px 16px rgba(37, 211, 102, .35); }
 
-    /* ---------- Grup baris (gaya iOS Settings) ---------- */
     .group { background: var(--bg-app-2); border-radius: var(--radius-lg); border: .5px solid var(--border-soft); overflow: hidden; box-shadow: var(--shadow-sm); }
     .group-label { padding: 0 6px 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-sec); }
     .group-note { padding: 6px 6px 0; font-size: 12px; line-height: 1.45; color: var(--text-sec); }
@@ -91,13 +89,11 @@
     .set-row:active { background: var(--row-pressed, rgba(118, 118, 128, .12)); }
     .set-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex-shrink: 0; }
 
-    /* ---------- Switch iOS ---------- */
     .ios-switch { width: 51px; height: 31px; border-radius: 9999px; background: rgba(120, 120, 128, .32); position: relative; flex-shrink: 0; transition: background-color .25s ease; }
     .ios-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 1px 1px rgba(0, 0, 0, .16); transition: transform .28s var(--spring-curve); }
     .ios-switch.on { background: #34C759; }
     .ios-switch.on::after { transform: translateX(20px); }
 
-    /* ---------- Statistik ---------- */
     .stat-num { font-size: 26px; line-height: 1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   </style>
 </head>
@@ -111,7 +107,7 @@
 
     <main class="max-w-xl mx-auto px-4 sm:px-6 pt-2 pb-8 sm:py-6 space-y-5">
 
-      <!-- Judul desktop + tema -->
+      <!-- Judul Desktop -->
       <div class="hidden lg:flex items-end justify-between">
         <div>
           <p class="text-sm font-semibold text-[#8E8E93]">Pengaturan Akun</p>
@@ -123,39 +119,41 @@
         </button>
       </div>
 
-      <!-- ============ HERO ============ -->
-      <section class="profile-hero p-5">
-        <div class="relative z-10 flex flex-col items-center text-center">
-          <div class="relative">
-            <button id="avatarBtn" type="button" aria-label="Ubah foto profil" class="relative block w-24 h-24 rounded-full overflow-hidden ring-4 ring-white/90 shadow-xl bg-slate-200 ios-tap">
-              <img id="profileImg" src="assets/img/pegawai.png" alt="Foto profil" class="w-full h-full object-cover" onerror="this.src='assets/img/pegawai.png'">
-              <span id="avatarBusy" class="hidden absolute inset-0 bg-black/45 items-center justify-center">
-                <span class="w-6 h-6 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
+      <!-- Hero (Large Title untuk HP) -->
+      <div id="largeTitleBlock">
+        <section class="profile-hero p-5">
+          <div class="relative z-10 flex flex-col items-center text-center">
+            <div class="relative">
+              <button id="avatarBtn" type="button" aria-label="Ubah foto profil" class="relative block w-24 h-24 rounded-full overflow-hidden ring-4 ring-white/90 shadow-xl bg-slate-200 ios-tap">
+                <img id="profileImg" src="assets/img/pegawai.png" alt="Foto profil" class="w-full h-full object-cover" onerror="this.src='assets/img/pegawai.png'">
+                <span id="avatarBusy" class="hidden absolute inset-0 bg-black/45 items-center justify-center">
+                  <span class="w-6 h-6 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
+                </span>
+              </button>
+              <span class="absolute -bottom-0.5 -right-0.5 w-8 h-8 rounded-full bg-[#FFCC00] text-[#1C1C1E] flex items-center justify-center ring-2 ring-[#1D4ED8] pointer-events-none">
+                <i data-lucide="camera" class="w-4 h-4"></i>
               </span>
-            </button>
-            <span class="absolute -bottom-0.5 -right-0.5 w-8 h-8 rounded-full bg-[#FFCC00] text-[#1C1C1E] flex items-center justify-center ring-2 ring-[#1D4ED8] pointer-events-none">
-              <i data-lucide="camera" class="w-4 h-4"></i>
-            </span>
-            <input type="file" id="fileInput" accept="image/*" class="hidden">
+              <input type="file" id="fileInput" accept="image/*" class="hidden">
+            </div>
+
+            <h2 id="userNameTitle" class="mt-3.5 text-[22px] font-extrabold tracking-tight leading-tight">Memuat...</h2>
+            <p id="userJabatan" class="text-[13px] font-medium text-blue-100/90 mt-0.5">-</p>
+
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+              <button id="btnCopyId" type="button" class="hero-chip ios-tap" aria-label="Salin ID Petugas">
+                <i data-lucide="id-card" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="userIdTitle" class="font-mono truncate">-</span>
+                <i data-lucide="copy" class="w-3 h-3 shrink-0 opacity-70"></i>
+              </button>
+              <span class="hero-chip"><i data-lucide="droplets" class="w-3.5 h-3.5 shrink-0"></i><span id="userDI" class="truncate">-</span></span>
+            </div>
+
+            <div id="contactActions" class="mt-4 flex gap-2.5 w-full max-w-xs"></div>
           </div>
+        </section>
+      </div>
 
-          <h2 id="userNameTitle" class="mt-3.5 text-[22px] font-extrabold tracking-tight leading-tight">Memuat...</h2>
-          <p id="userJabatan" class="text-[13px] font-medium text-blue-100/90 mt-0.5">-</p>
-
-          <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
-            <button id="btnCopyId" type="button" class="hero-chip ios-tap" aria-label="Salin ID Petugas">
-              <i data-lucide="id-card" class="w-3.5 h-3.5 shrink-0"></i>
-              <span id="userIdTitle" class="font-mono truncate">-</span>
-              <i data-lucide="copy" class="w-3 h-3 shrink-0 opacity-70"></i>
-            </button>
-            <span class="hero-chip"><i data-lucide="droplets" class="w-3.5 h-3.5 shrink-0"></i><span id="userDI" class="truncate">-</span></span>
-          </div>
-
-          <div id="contactActions" class="mt-4 flex gap-2.5 w-full max-w-xs"></div>
-        </div>
-      </section>
-
-      <!-- ============ STATISTIK ============ -->
+      <!-- Statistik -->
       <section>
         <div class="grid grid-cols-3 gap-2.5">
           <a href="raport.html" class="ios-card p-3.5 text-center ios-tap block">
@@ -174,7 +172,7 @@
         <p id="lastReport" class="text-center text-[12px] font-medium text-[var(--text-sec)] mt-2.5"></p>
       </section>
 
-      <!-- ============ DATA KEPEGAWAIAN (read-only) ============ -->
+      <!-- Data Kepegawaian -->
       <section>
         <p class="group-label">Data Kepegawaian</p>
         <dl class="group">
@@ -188,7 +186,7 @@
         <p class="group-note">Data kepegawaian hanya dapat diubah oleh administrator.</p>
       </section>
 
-      <!-- ============ PENEMPATAN & KONTAK (editable) ============ -->
+      <!-- Penempatan & Kontak (editable) -->
       <section>
         <p class="group-label">Penempatan &amp; Kontak</p>
         <div class="group">
@@ -217,7 +215,7 @@
         </button>
       </section>
 
-      <!-- ============ PENGATURAN ============ -->
+      <!-- Pengaturan -->
       <section>
         <p class="group-label">Pengaturan</p>
         <div class="group">
@@ -265,11 +263,6 @@
     const roleOf = (p) => p[COLUMNS.users.role] ?? p.role ?? '';
     const idOf = (p) => p[COLUMNS.users.id] ?? p.id_petugas ?? '';
 
-    /* ============================================================
-       NOMOR HP -> WHATSAPP
-       Menerima: 0812..., 812..., 62812..., +62 812-..., 0062812...
-       (nomor tersimpan "82255502226" tanpa 0 di depan pun dikenali)
-       ============================================================ */
     function parsePhone(raw) {
       let d = String(raw ?? '').replace(/\D/g, '');
       if (!d) return null;
@@ -300,12 +293,9 @@
       } catch (_) {}
     }
 
-    /* ============================================================
-       INIT
-       ============================================================ */
     (async function init() {
       const cached = getCachedProfile();
-      renderLayout('profile', 'Profil Saya', cached, { alwaysShowCenterTitle: true });
+      renderLayout('profile', 'Profil Saya', cached, { alwaysShowCenterTitle: false });
       bindEvents();
       syncThemeSwitch();
       if (cached) { currentProfile = cached; renderProfile(cached); }
@@ -320,9 +310,6 @@
       loadStats();
     })();
 
-    /* ============================================================
-       RENDER PROFIL
-       ============================================================ */
     function renderProfile(p) {
       const nama = p.nama || 'Petugas';
       const role = roleOf(p);
@@ -347,7 +334,6 @@
 
       $('rowAdmin').classList.toggle('hidden', role !== 'admin');
 
-      // Jangan menimpa isian yang sedang diketik pengguna
       if (!formTouched) {
         $('inpWilayah').value = p.wilayah_korsda || '';
         $('inpKejuron').value = p.kejuron || '';
@@ -388,9 +374,6 @@
       }
     }
 
-    /* ============================================================
-       FORM: DIRTY STATE & NOMOR HP
-       ============================================================ */
     const readForm = () => ({ wilayah: $('inpWilayah').value.trim(), kejuron: $('inpKejuron').value.trim(), noHp: $('inpNoHp').value.trim() });
     function takeSnapshot() { snapshot = readForm(); updateDirty(); }
     function updateDirty() {
@@ -414,9 +397,6 @@
         : 'Nomor disimpan dalam format 08xxxx. Ikon WhatsApp muncul saat nomor valid.';
     }
 
-    /* ============================================================
-       FOTO PROFIL
-       ============================================================ */
     function setAvatarBusy(on) {
       $('avatarBusy').classList.toggle('hidden', !on);
       $('avatarBusy').classList.toggle('flex', on);
@@ -453,9 +433,6 @@
       }
     }
 
-    /* ============================================================
-       SIMPAN
-       ============================================================ */
     function setSaving(on) {
       saving = on;
       const btn = $('btnSimpan');
@@ -501,9 +478,6 @@
       toast('Profil berhasil diperbarui!', 'success');
     }
 
-    /* ============================================================
-       TEMA, SALIN ID, EVENT
-       ============================================================ */
     function syncThemeSwitch() {
       const dark = document.documentElement.getAttribute('data-theme') === 'dark';
       $('switchTheme').classList.toggle('on', dark);
@@ -526,11 +500,9 @@
     }
 
     function bindEvents() {
-      // Foto
       $('avatarBtn').addEventListener('click', () => $('fileInput').click());
       $('fileInput').addEventListener('change', (e) => onPickFoto(e.target));
 
-      // Form
       ['inpWilayah', 'inpKejuron', 'inpNoHp'].forEach((id) => {
         $(id).addEventListener('input', () => { formTouched = true; updateDirty(); if (id === 'inpNoHp') updatePhoneUI(); });
       });
@@ -543,11 +515,9 @@
       $('btnSimpan').addEventListener('click', simpan);
       $('btnCopyId').addEventListener('click', copyId);
 
-      // Tema: delegasikan ke tombol tema milik layout agar ikon header ikut sinkron
       $('rowTheme').addEventListener('click', () => ($('btnThemeMobile') || $('btnThemeDesktop'))?.click());
       new MutationObserver(syncThemeSwitch).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-      // Logout memakai action sheet dari layout.js
       $('rowLogout').addEventListener('click', () => document.getElementById('logoutSheetBackdrop')?.classList.add('open'));
     }
   </script>
