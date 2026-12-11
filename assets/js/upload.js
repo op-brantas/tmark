@@ -24,7 +24,7 @@ export async function uploadImage(file, prefix, idPetugas) {
     const { error } = await client.from('log_foto').insert({
       event_id: eventId,
       id_petugas: idPetugas,
-      jenis_foto: 'tugas', // atau 'profil'
+      jenis_foto: prefix === 'PROFIL' ? 'profil' : 'tugas',
       progres: null,
       status: 'antrian',
       file_size: imageBase64.length * 0.75
@@ -34,7 +34,7 @@ export async function uploadImage(file, prefix, idPetugas) {
     console.warn('Gagal daftar log:', err);
   }
 
-  // 2. Upload ke GAS dengan format yang benar
+  // 2. Upload ke GAS
   const res = await fetch(GAS.uploadUrl, {
     method: 'POST',
     body: JSON.stringify({
