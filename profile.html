@@ -3,72 +3,241 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
   <title>Profil Saya - BBWS Brantas</title>
 
   <script>
-    (function() {
+    (function () {
       const saved = localStorage.getItem('bbws_theme');
-      document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+      const theme = saved === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
     })();
   </script>
 
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
       darkMode: ['selector', '[data-theme="dark"]'],
-      theme: { extend: { fontFamily: { sans: ['-apple-system', 'Inter', 'sans-serif'] } } }
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'],
+            mono: ['"SF Mono"', 'JetBrains Mono', 'monospace']
+          }
+        }
+      }
     }
   </script>
+
   <link rel="stylesheet" href="assets/css/design-system.css">
 
   <style>
-    .ios-input { width: 100%; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border-soft); background: var(--bg-app-2); color: var(--text-main); font-size: 16px; font-weight: 500; transition: border-color 0.15s; }
-    .ios-input:focus { outline: none; border-color: var(--pupr-blue); box-shadow: 0 0 0 3px var(--pupr-blue-soft); }
-    .ios-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-sec); margin-bottom: 6px; margin-left: 4px; }
-    #avatarContainer { transition: transform 0.2s var(--tactile-curve); }
-    #avatarContainer:active { transform: scale(0.95); }
+    /* ---------- Hero profil ---------- */
+    .profile-hero {
+      position: relative; overflow: hidden; color: #fff;
+      background: linear-gradient(145deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%);
+      border-radius: 26px;
+      box-shadow: 0 16px 32px -10px rgba(29, 78, 216, .35), inset 0 1px 1px rgba(255, 255, 255, .25);
+    }
+    .profile-hero::after {
+      content: ''; position: absolute; right: -40px; top: -60px; width: 260px; height: 260px; pointer-events: none;
+      background: radial-gradient(circle, rgba(255, 255, 255, .2) 0%, transparent 70%);
+    }
+    .hero-chip {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+      padding: 5px 11px; border-radius: 9999px; font-size: 11.5px; font-weight: 700;
+      background: rgba(255, 255, 255, .16); border: .5px solid rgba(255, 255, 255, .25);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .hero-btn {
+      flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 12px; border-radius: 9999px; font-size: 13px; font-weight: 700; text-decoration: none; color: #fff;
+      background: rgba(255, 255, 255, .16); border: .5px solid rgba(255, 255, 255, .3);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .hero-btn-wa { background: #25D366; border-color: transparent; box-shadow: 0 6px 16px rgba(37, 211, 102, .35); }
+
+    /* ---------- Grup baris (gaya iOS Settings) ---------- */
+    .group { background: var(--bg-app-2); border-radius: var(--radius-lg); border: .5px solid var(--border-soft); overflow: hidden; box-shadow: var(--shadow-sm); }
+    .group-label { padding: 0 6px 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-sec); }
+    .group-note { padding: 6px 6px 0; font-size: 12px; line-height: 1.45; color: var(--text-sec); }
+
+    .info-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; font-size: 14.5px; }
+    .info-row + .info-row::before, .field-row + .field-row::before, .set-row + .set-row::before {
+      content: ''; position: absolute; top: 0; right: 0; height: .5px; background: var(--border-strong);
+    }
+    .info-row + .info-row::before, .field-row + .field-row::before { left: 14px; }
+    .info-row dt { color: var(--text-sec); flex-shrink: 0; }
+    .info-row dd { color: var(--text-main); font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+
+    .field-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 50px; cursor: text; transition: background-color .15s ease; }
+    .field-row:focus-within { background: var(--row-pressed, rgba(118, 118, 128, .1)); }
+    .field-label { width: 96px; flex-shrink: 0; font-size: 15px; color: var(--text-main); }
+    .field-input { flex: 1; min-width: 0; height: 50px; background: transparent; border: 0; outline: 0; text-align: right; font-size: 16px; font-weight: 500; color: var(--text-main); }
+    .field-input::placeholder { color: var(--text-sec); opacity: .6; }
+    .field-input.invalid { color: var(--danger-text); }
+
+    .set-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; text-align: left; font-size: 15px; font-weight: 500; color: var(--text-main); text-decoration: none; transition: background-color .15s ease; }
+    .set-row + .set-row::before { left: 56px; }
+    .set-row:active { background: var(--row-pressed, rgba(118, 118, 128, .12)); }
+    .set-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex-shrink: 0; }
+
+    /* ---------- Switch iOS ---------- */
+    .ios-switch { width: 51px; height: 31px; border-radius: 9999px; background: rgba(120, 120, 128, .32); position: relative; flex-shrink: 0; transition: background-color .25s ease; }
+    .ios-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 1px 1px rgba(0, 0, 0, .16); transition: transform .28s var(--spring-curve); }
+    .ios-switch.on { background: #34C759; }
+    .ios-switch.on::after { transform: translateX(20px); }
+
+    /* ---------- Statistik ---------- */
+    .stat-num { font-size: 26px; line-height: 1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   </style>
 </head>
-<body class="font-sans antialiased pb-[100px] bg-[var(--bg-app)] text-[var(--text-main)]">
+
+<body class="font-sans antialiased">
 
   <div id="app-sidebar"></div>
+
   <div class="main-content lg:pl-[260px] transition-all duration-300">
     <div id="app-header"></div>
 
-    <main class="max-w-md mx-auto px-4 py-6 space-y-6">
-      
-      <div class="flex flex-col items-center">
-        <div class="relative w-28 h-28 rounded-full overflow-hidden ring-4 ring-white dark:ring-[#1C1C1E] shadow-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center cursor-pointer group" id="avatarContainer">
-          <img id="profileImg" src="assets/img/pegawai.png" class="w-full h-full object-cover">
-          <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-            <i data-lucide="camera" class="w-6 h-6 text-white"></i>
-          </div>
-          <input type="file" id="fileInput" accept="image/*" class="hidden">
+    <main class="max-w-xl mx-auto px-4 sm:px-6 pt-2 pb-8 sm:py-6 space-y-5">
+
+      <!-- Judul desktop + tema -->
+      <div class="hidden lg:flex items-end justify-between">
+        <div>
+          <p class="text-sm font-semibold text-[#8E8E93]">Pengaturan Akun</p>
+          <h1 class="text-3xl font-extrabold text-[var(--text-main)] tracking-tight mt-0.5">Profil Saya</h1>
         </div>
-        <p id="userNameTitle" class="mt-4 text-[22px] font-extrabold text-[var(--text-main)] tracking-tight leading-none">Memuat...</p>
-        <div class="flex items-center gap-1.5 mt-1.5">
-          <i data-lucide="id-card" class="w-3.5 h-3.5 text-[var(--text-sec)]"></i>
-          <p id="userIdTitle" class="text-[13px] font-semibold text-[var(--text-sec)]">-</p>
-        </div>
-        <button id="btnUploadFoto" class="mt-3 flex items-center gap-1.5 text-[13px] font-bold text-[var(--pupr-blue)] bg-[var(--pupr-blue-soft)] px-4 py-2 rounded-full active:scale-95 transition">
-          <i data-lucide="camera" class="w-4 h-4"></i> Ubah Foto
+        <button id="btnThemeDesktop" class="px-4 py-2.5 bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 rounded-2xl text-sm font-semibold text-[var(--text-main)] flex items-center gap-2 shadow-xs hover:opacity-90 transition ios-tap">
+          <i id="iconThemeDesktop" data-lucide="sun" class="w-4 h-4 text-[#FF9F0A]"></i>
+          <span id="labelThemeDesktop">Mode Terang</span>
         </button>
       </div>
 
-      <div class="ios-card p-5 space-y-4 shadow-sm">
-        <div><label class="ios-label">Nama Lengkap</label><input type="text" id="inpNama" class="ios-input opacity-70 cursor-not-allowed" disabled></div>
-        <div><label class="ios-label">Jabatan / Role</label><input type="text" id="inpJabatan" class="ios-input opacity-70 cursor-not-allowed" disabled></div>
-        <div><label class="ios-label">Wilayah KorSDA</label><input type="text" id="inpWilayah" class="ios-input" placeholder="Contoh: KorSDA Brantas"></div>
-        <div><label class="ios-label">Kejuron</label><input type="text" id="inpKejuron" class="ios-input" placeholder="Contoh: Kejuron 1"></div>
-        <div><label class="ios-label">No. HP</label><input type="tel" id="inpNoHp" class="ios-input" placeholder="08xxxxxxxxxx"></div>
-      </div>
+      <!-- ============ HERO ============ -->
+      <section class="profile-hero p-5">
+        <div class="relative z-10 flex flex-col items-center text-center">
+          <div class="relative">
+            <button id="avatarBtn" type="button" aria-label="Ubah foto profil" class="relative block w-24 h-24 rounded-full overflow-hidden ring-4 ring-white/90 shadow-xl bg-slate-200 ios-tap">
+              <img id="profileImg" src="assets/img/pegawai.png" alt="Foto profil" class="w-full h-full object-cover" onerror="this.src='assets/img/pegawai.png'">
+              <span id="avatarBusy" class="hidden absolute inset-0 bg-black/45 items-center justify-center">
+                <span class="w-6 h-6 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
+              </span>
+            </button>
+            <span class="absolute -bottom-0.5 -right-0.5 w-8 h-8 rounded-full bg-[#FFCC00] text-[#1C1C1E] flex items-center justify-center ring-2 ring-[#1D4ED8] pointer-events-none">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+            </span>
+            <input type="file" id="fileInput" accept="image/*" class="hidden">
+          </div>
 
-      <button id="btnSimpan" class="ios-tap w-full py-4 rounded-2xl bg-[var(--pupr-blue)] text-white font-extrabold text-[15px] shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2">
-        <i data-lucide="save" class="w-5 h-5"></i> Simpan Perubahan
-      </button>
+          <h2 id="userNameTitle" class="mt-3.5 text-[22px] font-extrabold tracking-tight leading-tight">Memuat...</h2>
+          <p id="userJabatan" class="text-[13px] font-medium text-blue-100/90 mt-0.5">-</p>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+            <button id="btnCopyId" type="button" class="hero-chip ios-tap" aria-label="Salin ID Petugas">
+              <i data-lucide="id-card" class="w-3.5 h-3.5 shrink-0"></i>
+              <span id="userIdTitle" class="font-mono truncate">-</span>
+              <i data-lucide="copy" class="w-3 h-3 shrink-0 opacity-70"></i>
+            </button>
+            <span class="hero-chip"><i data-lucide="droplets" class="w-3.5 h-3.5 shrink-0"></i><span id="userDI" class="truncate">-</span></span>
+          </div>
+
+          <div id="contactActions" class="mt-4 flex gap-2.5 w-full max-w-xs"></div>
+        </div>
+      </section>
+
+      <!-- ============ STATISTIK ============ -->
+      <section>
+        <div class="grid grid-cols-3 gap-2.5">
+          <a href="raport.html" class="ios-card p-3.5 text-center ios-tap block">
+            <p id="statTotal" class="stat-num text-[#007AFF]">–</p>
+            <p class="text-[11px] font-semibold text-[var(--text-sec)] mt-1.5">Laporan</p>
+          </a>
+          <a href="raport.html" class="ios-card p-3.5 text-center ios-tap block">
+            <p id="statVerif" class="stat-num text-[#34C759]">–</p>
+            <p class="text-[11px] font-semibold text-[var(--text-sec)] mt-1.5">Terverifikasi</p>
+          </a>
+          <a href="tugas.html" class="ios-card p-3.5 text-center ios-tap block">
+            <p id="statTugas" class="stat-num text-[#FF9F0A]">–</p>
+            <p class="text-[11px] font-semibold text-[var(--text-sec)] mt-1.5">Tugas Aktif</p>
+          </a>
+        </div>
+        <p id="lastReport" class="text-center text-[12px] font-medium text-[var(--text-sec)] mt-2.5"></p>
+      </section>
+
+      <!-- ============ DATA KEPEGAWAIAN (read-only) ============ -->
+      <section>
+        <p class="group-label">Data Kepegawaian</p>
+        <dl class="group">
+          <div class="info-row"><dt>Nama</dt><dd id="valNama">-</dd></div>
+          <div class="info-row"><dt>ID Petugas</dt><dd id="valId" class="font-mono">-</dd></div>
+          <div class="info-row"><dt>Jabatan</dt><dd id="valJabatan">-</dd></div>
+          <div class="info-row"><dt>Hak Akses</dt><dd id="valRole">-</dd></div>
+          <div class="info-row"><dt>Daerah Irigasi</dt><dd id="valDI">-</dd></div>
+          <div id="rowEmail" class="info-row hidden"><dt>Email Akun</dt><dd id="valEmail" class="text-[13px]">-</dd></div>
+        </dl>
+        <p class="group-note">Data kepegawaian hanya dapat diubah oleh administrator.</p>
+      </section>
+
+      <!-- ============ PENEMPATAN & KONTAK (editable) ============ -->
+      <section>
+        <p class="group-label">Penempatan &amp; Kontak</p>
+        <div class="group">
+          <label class="field-row" for="inpWilayah">
+            <span class="field-label">KorSDA</span>
+            <input type="text" id="inpWilayah" class="field-input" placeholder="KorSDA Brantas" autocomplete="off">
+          </label>
+          <label class="field-row" for="inpKejuron">
+            <span class="field-label">Kejuron</span>
+            <input type="text" id="inpKejuron" class="field-input" placeholder="Kejuron 1" autocomplete="off">
+          </label>
+          <label class="field-row" for="inpNoHp">
+            <span class="field-label">No. HP</span>
+            <input type="tel" inputmode="tel" id="inpNoHp" class="field-input" placeholder="08xxxxxxxxxx" autocomplete="tel">
+            <a id="btnWaField" href="#" target="_blank" rel="noopener" aria-label="Buka WhatsApp" class="hidden w-8 h-8 rounded-full bg-[#25D366] text-white items-center justify-center shrink-0 ios-tap" style="display:none">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+            </a>
+          </label>
+        </div>
+        <p id="phoneHint" class="group-note hidden" style="color:var(--danger-text)">Nomor tidak valid. Contoh: 08123456789 atau +62 812-3456-789.</p>
+        <p id="phoneInfo" class="group-note">Nomor disimpan dalam format 08xxxx. Ketuk ikon hijau untuk membuka WhatsApp.</p>
+
+        <button id="btnSimpan" type="button" disabled
+          class="ios-tap mt-4 w-full py-4 rounded-full bg-gradient-to-b from-[#0A84FF] to-[#0066CC] text-white font-bold text-[15px] shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 disabled:opacity-45 disabled:shadow-none">
+          <i data-lucide="save" class="w-5 h-5"></i> Simpan Perubahan
+        </button>
+      </section>
+
+      <!-- ============ PENGATURAN ============ -->
+      <section>
+        <p class="group-label">Pengaturan</p>
+        <div class="group">
+          <button id="rowTheme" type="button" class="set-row" role="switch" aria-checked="false">
+            <span class="set-icon" style="background:linear-gradient(180deg,#5E5CE6,#3F3DB8)"><i data-lucide="moon" class="w-4 h-4"></i></span>
+            <span class="flex-1">Mode Gelap</span>
+            <span id="switchTheme" class="ios-switch"></span>
+          </button>
+          <a id="rowAdmin" href="admin-pegawai.html" class="set-row hidden">
+            <span class="set-icon" style="background:linear-gradient(180deg,#FF9F0A,#FF8000)"><i data-lucide="users" class="w-4 h-4"></i></span>
+            <span class="flex-1">Kelola Pegawai</span>
+            <i data-lucide="chevron-right" class="w-4 h-4" style="color:var(--chevron)"></i>
+          </a>
+          <button id="rowLogout" type="button" class="set-row" style="color:var(--danger)">
+            <span class="set-icon" style="background:linear-gradient(180deg,#FF453A,#D70015)"><i data-lucide="log-out" class="w-4 h-4"></i></span>
+            <span class="flex-1 font-semibold">Keluar Sesi</span>
+          </button>
+        </div>
+        <p class="text-center text-[11px] text-[var(--text-sec)] mt-5">BBWS Brantas &bull; PUPR &bull; Pelaporan OP</p>
+      </section>
     </main>
   </div>
 
@@ -79,79 +248,307 @@
     import { toast } from './assets/js/ui.js';
     import { renderLayout, updateLayoutProfile } from './assets/js/layout.js';
     import { getCachedProfile } from './assets/js/guard.js';
+    import { getDashboardData } from './assets/js/api.js';
+    import { COLUMNS, STORAGE } from './assets/js/config.js';
     import { uploadImage } from './assets/js/upload.js';
 
     const $ = (id) => document.getElementById(id);
-    let currentProfile = null;
     const client = initSupabase();
+    const icons = () => { if (window.lucide) lucide.createIcons(); };
 
+    let currentProfile = null;
+    let snapshot = {};
+    let formTouched = false;
+    let saving = false;
+
+    const ROLE_LABEL = { ppa: 'PPA', pekarya: 'Pekarya', staf_pengamat: 'Staf Pengamat', pimpinan: 'Pimpinan', admin: 'Administrator' };
+    const roleOf = (p) => p[COLUMNS.users.role] ?? p.role ?? '';
+    const idOf = (p) => p[COLUMNS.users.id] ?? p.id_petugas ?? '';
+
+    /* ============================================================
+       NOMOR HP -> WHATSAPP
+       Menerima: 0812..., 812..., 62812..., +62 812-..., 0062812...
+       (nomor tersimpan "82255502226" tanpa 0 di depan pun dikenali)
+       ============================================================ */
+    function parsePhone(raw) {
+      let d = String(raw ?? '').replace(/\D/g, '');
+      if (!d) return null;
+      if (d.startsWith('00')) d = d.slice(2);
+      if (d.startsWith('62')) d = d.slice(2);
+      else if (d.startsWith('0')) d = d.slice(1);
+      if (d.startsWith('0')) d = d.slice(1);
+      if (!/^8\d{8,11}$/.test(d)) return null;
+      return {
+        local: '0' + d,
+        e164: '62' + d,
+        pretty: `+62 ${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`,
+        wa: `https://wa.me/62${d}`,
+        tel: `tel:+62${d}`
+      };
+    }
+
+    const fmtDate = (v) => {
+      if (!v) return '';
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00') : new Date(v);
+      return isNaN(d) ? '' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    };
+
+    function patchCache(patch) {
+      try {
+        const raw = localStorage.getItem(STORAGE.lastProfile);
+        if (raw) localStorage.setItem(STORAGE.lastProfile, JSON.stringify({ ...JSON.parse(raw), ...patch }));
+      } catch (_) {}
+    }
+
+    /* ============================================================
+       INIT
+       ============================================================ */
     (async function init() {
       const cached = getCachedProfile();
-      renderLayout('profile', 'Profil Saya', cached);
+      renderLayout('profile', 'Profil Saya', cached, { alwaysShowCenterTitle: true });
+      bindEvents();
+      syncThemeSwitch();
       if (cached) { currentProfile = cached; renderProfile(cached); }
+      icons();
 
       const session = await checkSession();
       if (!session?.profile) { window.location.href = 'index.html'; return; }
       currentProfile = session.profile;
       updateLayoutProfile(currentProfile, 'Profil Saya');
       renderProfile(currentProfile);
-      bindEvents();
-      if (window.lucide) lucide.createIcons();
+      icons();
+      loadStats();
     })();
 
+    /* ============================================================
+       RENDER PROFIL
+       ============================================================ */
     function renderProfile(p) {
-      $('userNameTitle').textContent = p.nama || 'Petugas';
-      $('userIdTitle').textContent = p.id_petugas || '-';
-      $('inpNama').value = p.nama || '';
-      $('inpJabatan').value = p.jabatan || p.role || '';
-      $('inpWilayah').value = p.wilayah_korsda || '';
-      $('inpKejuron').value = p.kejuron || '';
-      $('inpNoHp').value = p.no_hp || '';
-      const fotoId = p.foto_apps || p.foto_pegawai;
-      $('profileImg').src = getDriveImageUrl(fotoId, 'assets/img/pegawai.png');
+      const nama = p.nama || 'Petugas';
+      const role = roleOf(p);
+      const jabatan = p[COLUMNS.users.jabatan] ?? p.jabatan ?? ROLE_LABEL[role] ?? '-';
+      const di = p[COLUMNS.users.daerahIrigasi] ?? p.daerah_irigasi ?? '-';
+      const id = idOf(p) || '-';
+
+      $('userNameTitle').textContent = nama;
+      $('userJabatan').textContent = jabatan;
+      $('userIdTitle').textContent = id;
+      $('userDI').textContent = di;
+
+      $('valNama').textContent = nama;
+      $('valId').textContent = id;
+      $('valJabatan').textContent = jabatan;
+      $('valRole').textContent = ROLE_LABEL[role] ?? (role || '-');
+      $('valDI').textContent = di;
+      if (p.email_apps) { $('valEmail').textContent = p.email_apps; $('rowEmail').classList.remove('hidden'); }
+
+      const foto = p[COLUMNS.users.fotoApps] ?? p.foto_apps ?? p[COLUMNS.users.fotoPegawai] ?? p.foto_pegawai;
+      $('profileImg').src = getDriveImageUrl(foto, 'assets/img/pegawai.png');
+
+      $('rowAdmin').classList.toggle('hidden', role !== 'admin');
+
+      // Jangan menimpa isian yang sedang diketik pengguna
+      if (!formTouched) {
+        $('inpWilayah').value = p.wilayah_korsda || '';
+        $('inpKejuron').value = p.kejuron || '';
+        const ph = parsePhone(p.no_hp);
+        $('inpNoHp').value = ph ? ph.local : (p.no_hp || '');
+        takeSnapshot();
+        updatePhoneUI();
+      }
+      renderContactActions();
+    }
+
+    function renderContactActions() {
+      const box = $('contactActions');
+      const ph = parsePhone(currentProfile?.no_hp);
+      box.innerHTML = ph
+        ? `<a class="hero-btn hero-btn-wa ios-tap" href="${ph.wa}" target="_blank" rel="noopener"><i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp</a>
+           <a class="hero-btn ios-tap" href="${ph.tel}"><i data-lucide="phone" class="w-4 h-4"></i> Telepon</a>`
+        : `<button type="button" id="btnAddPhone" class="hero-btn ios-tap"><i data-lucide="phone-plus" class="w-4 h-4"></i> Tambah No. HP</button>`;
+      $('btnAddPhone')?.addEventListener('click', () => {
+        $('inpNoHp').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => $('inpNoHp').focus(), 350);
+      });
+      icons();
+    }
+
+    async function loadStats() {
+      try {
+        const r = await getDashboardData(idOf(currentProfile));
+        if (!r || r.error) throw r?.error || new Error('kosong');
+        const reports = r.reports || [];
+        $('statTotal').textContent = reports.length;
+        $('statVerif').textContent = reports.filter((x) => (x.status_verifikasi || x.status) === 'diverifikasi').length;
+        $('statTugas').textContent = r.tugasCount ?? 0;
+        const last = fmtDate(reports[0]?.tanggal || reports[0]?.created_at);
+        $('lastReport').textContent = last ? `Laporan terakhir: ${last}` : 'Belum ada laporan.';
+      } catch (_) {
+        ['statTotal', 'statVerif', 'statTugas'].forEach((id) => { $(id).textContent = '–'; });
+      }
+    }
+
+    /* ============================================================
+       FORM: DIRTY STATE & NOMOR HP
+       ============================================================ */
+    const readForm = () => ({ wilayah: $('inpWilayah').value.trim(), kejuron: $('inpKejuron').value.trim(), noHp: $('inpNoHp').value.trim() });
+    function takeSnapshot() { snapshot = readForm(); updateDirty(); }
+    function updateDirty() {
+      const cur = readForm();
+      const dirty = Object.keys(cur).some((k) => cur[k] !== snapshot[k]);
+      $('btnSimpan').disabled = !dirty || saving;
+    }
+
+    function updatePhoneUI({ showError = false } = {}) {
+      const raw = $('inpNoHp').value.trim();
+      const ph = parsePhone(raw);
+      const wa = $('btnWaField');
+      wa.style.display = ph ? 'inline-flex' : 'none';
+      if (ph) wa.href = ph.wa;
+      const invalid = !!raw && !ph;
+      $('inpNoHp').classList.toggle('invalid', invalid && showError);
+      $('phoneHint').classList.toggle('hidden', !(invalid && showError));
+      $('phoneInfo').classList.toggle('hidden', invalid && showError);
+      $('phoneInfo').textContent = ph
+        ? `Terhubung ke WhatsApp ${ph.pretty}. Ketuk ikon hijau untuk membuka chat.`
+        : 'Nomor disimpan dalam format 08xxxx. Ikon WhatsApp muncul saat nomor valid.';
+    }
+
+    /* ============================================================
+       FOTO PROFIL
+       ============================================================ */
+    function setAvatarBusy(on) {
+      $('avatarBusy').classList.toggle('hidden', !on);
+      $('avatarBusy').classList.toggle('flex', on);
+    }
+
+    async function onPickFoto(input) {
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file || !currentProfile) return;
+      if (!file.type.startsWith('image/')) return toast('File harus berupa gambar', 'error');
+      if (file.size > 20 * 1024 * 1024) return toast('Ukuran foto maksimal 20 MB', 'error');
+
+      const prevSrc = $('profileImg').src;
+      const blobUrl = URL.createObjectURL(file);
+      $('profileImg').src = blobUrl;
+      setAvatarBusy(true);
+      try {
+        const id = idOf(currentProfile);
+        const driveId = await uploadImage(file, 'PROFIL', id);
+        const { error } = await client.from('users').update({ foto_apps: driveId }).eq('id_petugas', id);
+        if (error) throw error;
+        currentProfile.foto_apps = driveId;
+        patchCache({ foto_apps: driveId });
+        const headerAvatar = $('headerProfileAvatar');
+        if (headerAvatar) headerAvatar.src = blobUrl;
+        toast('Foto profil berhasil diperbarui!', 'success');
+      } catch (err) {
+        console.error(err);
+        $('profileImg').src = prevSrc;
+        URL.revokeObjectURL(blobUrl);
+        toast('Gagal upload foto: ' + (err.message || 'terjadi kesalahan'), 'error');
+      } finally {
+        setAvatarBusy(false);
+      }
+    }
+
+    /* ============================================================
+       SIMPAN
+       ============================================================ */
+    function setSaving(on) {
+      saving = on;
+      const btn = $('btnSimpan');
+      btn.innerHTML = on
+        ? '<span class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span> Menyimpan...'
+        : '<i data-lucide="save" class="w-5 h-5"></i> Simpan Perubahan';
+      if (!on) icons();
+      updateDirty();
+      if (on) btn.disabled = true;
+    }
+
+    async function simpan() {
+      if (!currentProfile || saving) return;
+
+      const raw = $('inpNoHp').value.trim();
+      let phone = null;
+      if (raw) {
+        phone = parsePhone(raw);
+        if (!phone) { updatePhoneUI({ showError: true }); $('inpNoHp').focus(); return toast('Nomor HP tidak valid', 'error'); }
+      }
+
+      const payload = {
+        wilayah_korsda: $('inpWilayah').value.trim() || null,
+        kejuron: $('inpKejuron').value.trim() || null,
+        no_hp: phone ? phone.local : null
+      };
+
+      setSaving(true);
+      const { error } = await client.from('users').update(payload).eq('id_petugas', idOf(currentProfile));
+      if (error) {
+        setSaving(false);
+        return toast('Gagal menyimpan: ' + error.message, 'error');
+      }
+
+      currentProfile = { ...currentProfile, ...payload };
+      patchCache(payload);
+      if (phone) $('inpNoHp').value = phone.local;
+      formTouched = false;
+      takeSnapshot();
+      updatePhoneUI();
+      renderContactActions();
+      setSaving(false);
+      toast('Profil berhasil diperbarui!', 'success');
+    }
+
+    /* ============================================================
+       TEMA, SALIN ID, EVENT
+       ============================================================ */
+    function syncThemeSwitch() {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      $('switchTheme').classList.toggle('on', dark);
+      $('rowTheme').setAttribute('aria-checked', String(dark));
+    }
+
+    async function copyId() {
+      const id = idOf(currentProfile || {});
+      if (!id) return;
+      try {
+        await navigator.clipboard.writeText(id);
+      } catch (_) {
+        const t = document.createElement('textarea');
+        t.value = id; t.style.cssText = 'position:fixed;opacity:0';
+        document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        t.remove();
+      }
+      toast('ID Petugas disalin', 'success');
     }
 
     function bindEvents() {
-      $('avatarContainer').addEventListener('click', () => $('fileInput').click());
-      $('btnUploadFoto').addEventListener('click', () => $('fileInput').click());
-      $('fileInput').addEventListener('click', (e) => e.stopPropagation());
+      // Foto
+      $('avatarBtn').addEventListener('click', () => $('fileInput').click());
+      $('fileInput').addEventListener('change', (e) => onPickFoto(e.target));
 
-      $('fileInput').addEventListener('change', async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        $('profileImg').src = URL.createObjectURL(file);
-        toast('Mengunggah foto ke Drive...', 'info');
-        try {
-          const driveId = await uploadImage(file, 'PROFIL', currentProfile.id_petugas);
-          const { error } = await client.from('users').update({ foto_apps: driveId }).eq('id_petugas', currentProfile.id_petugas);
-          if (error) throw error;
-          currentProfile.foto_apps = driveId;
-          toast('Foto profil berhasil diperbarui!', 'success');
-        } catch (err) {
-          toast('Gagal upload foto: ' + err.message, 'error');
-        }
+      // Form
+      ['inpWilayah', 'inpKejuron', 'inpNoHp'].forEach((id) => {
+        $(id).addEventListener('input', () => { formTouched = true; updateDirty(); if (id === 'inpNoHp') updatePhoneUI(); });
       });
-
-      $('btnSimpan').addEventListener('click', async () => {
-        const btn = $('btnSimpan');
-        btn.disabled = true;
-        btn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 animate-spin"></i> Menyimpan...';
-        if (window.lucide) lucide.createIcons();
-
-        const payload = {
-          wilayah_korsda: $('inpWilayah').value.trim() || null,
-          kejuron: $('inpKejuron').value.trim() || null,
-          no_hp: $('inpNoHp').value.trim() || null,
-        };
-
-        const { error } = await client.from('users').update(payload).eq('id_petugas', currentProfile.id_petugas);
-        btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="save" class="w-5 h-5"></i> Simpan Perubahan';
-        if (window.lucide) lucide.createIcons();
-
-        if (error) { toast('Gagal menyimpan: ' + error.message, 'error'); }
-        else { toast('Profil berhasil diperbarui!', 'success'); currentProfile = { ...currentProfile, ...payload }; }
+      $('inpNoHp').addEventListener('blur', () => {
+        const raw = $('inpNoHp').value.trim();
+        const ph = parsePhone(raw);
+        if (ph) { $('inpNoHp').value = ph.local; updateDirty(); }
+        updatePhoneUI({ showError: true });
       });
+      $('btnSimpan').addEventListener('click', simpan);
+      $('btnCopyId').addEventListener('click', copyId);
+
+      // Tema: delegasikan ke tombol tema milik layout agar ikon header ikut sinkron
+      $('rowTheme').addEventListener('click', () => ($('btnThemeMobile') || $('btnThemeDesktop'))?.click());
+      new MutationObserver(syncThemeSwitch).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+      // Logout memakai action sheet dari layout.js
+      $('rowLogout').addEventListener('click', () => document.getElementById('logoutSheetBackdrop')?.classList.add('open'));
     }
   </script>
 </body>
