@@ -89,9 +89,10 @@
 
     <main class="max-w-2xl mx-auto px-4 sm:px-6 pt-2 pb-10 sm:py-6 space-y-5">
 
-      <div id="largeTitleBlock" class="hidden lg:block">
-        <h1 class="text-3xl font-extrabold text-[var(--text-main)] tracking-tight">Raport Kinerja</h1>
-        <p id="pageSubtitle" class="text-sm font-medium text-[var(--text-sec)] mt-1">Rekap laporan dan penilaian kinerja.</p>
+      <!-- Large Title untuk HP (harus ada ID largeTitleBlock) -->
+      <div id="largeTitleBlock" class="lg:block">
+        <h1 class="text-[26px] sm:text-3xl font-extrabold text-[var(--text-main)] tracking-tight">Raport Kinerja</h1>
+        <p id="pageSubtitle" class="text-[13px] sm:text-sm font-medium text-[var(--text-sec)] mt-1">Rekap laporan dan penilaian kinerja.</p>
       </div>
 
       <section class="raport-hero p-5">
@@ -117,11 +118,12 @@
         </div>
       </section>
 
-      <!-- Tab Saya vs Tim (hanya muncul untuk Staf Pengamat, Pimpinan, Admin) -->
+      <!-- Tab Section (untuk Staf Pengamat, Pimpinan, Admin) -->
       <section id="tabSection" class="hidden">
         <div class="flex gap-1 bg-[rgba(118,118,128,0.1)] p-1 rounded-2xl">
           <button class="tab-btn active" data-tab="mine">Laporan Saya</button>
           <button class="tab-btn" data-tab="team" id="tabTeamLabel">Laporan Tim</button>
+          <button class="tab-btn" data-tab="monitoring" id="tabMonitoringLabel">Monitoring Anggota</button>
         </div>
       </section>
 
@@ -134,50 +136,65 @@
         </div>
       </section>
 
-      <section>
-        <div class="flex justify-between items-end mb-2 px-0.5">
-          <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Volume Pekerjaan</h2>
-          <span class="text-[11px] font-semibold text-[var(--text-sec)]" id="chartSubtitle">7 hari terakhir</span>
-        </div>
-        <div class="ios-card p-4">
-          <div class="bar-wrap" id="chartBars">
-            <div class="text-center w-full py-8 text-sm text-[var(--text-sec)]">Memuat...</div>
+      <!-- Chart Section (hanya untuk tab laporan) -->
+      <div id="chartSection">
+        <section>
+          <div class="flex justify-between items-end mb-2 px-0.5">
+            <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Volume Pekerjaan</h2>
+            <span class="text-[11px] font-semibold text-[var(--text-sec)]" id="chartSubtitle">7 hari terakhir</span>
           </div>
-        </div>
-      </section>
+          <div class="ios-card p-4">
+            <div class="bar-wrap" id="chartBars">
+              <div class="text-center w-full py-8 text-sm text-[var(--text-sec)]">Memuat...</div>
+            </div>
+          </div>
+        </section>
 
-      <section>
-        <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight mb-2 px-0.5">Rincian Volume</h2>
-        <div class="grid grid-cols-2 gap-3">
-          <div class="ios-card p-4">
-            <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Luas Area</p>
-            <p id="volLuas" class="stat-num text-[var(--pupr-blue)] mt-1">0</p>
-            <p class="text-[10px] text-[var(--text-sec)] mt-0.5">m²</p>
+        <section>
+          <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight mb-2 px-0.5 mt-5">Rincian Volume</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="ios-card p-4">
+              <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Luas Area</p>
+              <p id="volLuas" class="stat-num text-[var(--pupr-blue)] mt-1">0</p>
+              <p class="text-[10px] text-[var(--text-sec)] mt-0.5">m²</p>
+            </div>
+            <div class="ios-card p-4">
+              <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Panjang Saluran</p>
+              <p id="volPanjang" class="stat-num text-[#FF9F0A] mt-1">0</p>
+              <p class="text-[10px] text-[var(--text-sec)] mt-0.5">meter</p>
+            </div>
+            <div class="ios-card p-4">
+              <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Angkat Sedimen</p>
+              <p id="volSedimen" class="stat-num text-[#34C759] mt-1">0</p>
+              <p class="text-[10px] text-[var(--text-sec)] mt-0.5">m³</p>
+            </div>
+            <div class="ios-card p-4">
+              <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Bersih Sampah</p>
+              <p id="volSampah" class="stat-num text-[#AF52DE] mt-1">0</p>
+              <p class="text-[10px] text-[var(--text-sec)] mt-0.5">m³</p>
+            </div>
           </div>
-          <div class="ios-card p-4">
-            <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Panjang Saluran</p>
-            <p id="volPanjang" class="stat-num text-[#FF9F0A] mt-1">0</p>
-            <p class="text-[10px] text-[var(--text-sec)] mt-0.5">meter</p>
-          </div>
-          <div class="ios-card p-4">
-            <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Angkat Sedimen</p>
-            <p id="volSedimen" class="stat-num text-[#34C759] mt-1">0</p>
-            <p class="text-[10px] text-[var(--text-sec)] mt-0.5">m³</p>
-          </div>
-          <div class="ios-card p-4">
-            <p class="text-[11px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Bersih Sampah</p>
-            <p id="volSampah" class="stat-num text-[#AF52DE] mt-1">0</p>
-            <p class="text-[10px] text-[var(--text-sec)] mt-0.5">m³</p>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <section>
+      <!-- List Section -->
+      <section id="listSection">
         <div class="flex justify-between items-end mb-2 px-0.5">
           <h2 id="listTitle" class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Laporan Saya</h2>
           <span id="listCount" class="text-[11px] font-semibold text-[var(--text-sec)]">0 laporan</span>
         </div>
         <div id="reportList" class="ios-card overflow-hidden">
+          <div class="text-center py-8 text-sm text-[var(--text-sec)]">Memuat...</div>
+        </div>
+      </section>
+
+      <!-- Monitoring Section (khusus Staf Pengamat) -->
+      <section id="monitoringSection" class="hidden">
+        <div class="flex justify-between items-end mb-2 px-0.5">
+          <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Monitoring Anggota D.I</h2>
+          <span id="monitoringCount" class="text-[11px] font-semibold text-[var(--text-sec)]">0 anggota</span>
+        </div>
+        <div id="monitoringList" class="ios-card overflow-hidden">
           <div class="text-center py-8 text-sm text-[var(--text-sec)]">Memuat...</div>
         </div>
       </section>
@@ -222,7 +239,6 @@
         </div>
       </div>
 
-      <!-- Aksi Verifikasi (hanya muncul untuk verifikator) -->
       <div id="verifActions" class="hidden border-t border-[var(--border-soft)] pt-4 space-y-3">
         <p class="text-[12px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Aksi Verifikasi</p>
         <div class="grid grid-cols-2 gap-2">
@@ -255,6 +271,7 @@
     let currentProfile = null;
     let allMyReports = [];
     let allTeamReports = [];
+    let allMembers = [];
     let currentList = [];
     let currentRange = 'week';
     let currentTab = 'mine';
@@ -263,10 +280,7 @@
     const role = () => currentProfile?.[COLUMNS.users.role] || '';
     const isVerifikator = () => ['staf_pengamat', 'pimpinan', 'admin'].includes(role());
     const canSeeTeam = () => ['staf_pengamat', 'pimpinan', 'admin'].includes(role());
-    const teamLabel = () => {
-      if (role() === 'staf_pengamat') return 'Laporan D.I';
-      return 'Laporan Semua';
-    };
+    const isStafPengamat = () => role() === 'staf_pengamat';
 
     (async function init() {
       const cached = getCachedProfile();
@@ -295,19 +309,28 @@
       if (r === 'pimpinan' || r === 'admin') {
         $('heroLabel').textContent = 'Ringkasan Global';
         $('heroTotalLabel').textContent = 'Total Laporan';
+        $('pageSubtitle').textContent = 'Rekap seluruh laporan pegawai.';
       } else if (r === 'staf_pengamat') {
         $('heroLabel').textContent = 'Performa D.I';
         $('heroTotalLabel').textContent = 'Total D.I';
+        $('pageSubtitle').textContent = 'Rekap laporan dan monitoring anggota D.I.';
       } else {
         $('heroLabel').textContent = 'Performa Saya';
         $('heroTotalLabel').textContent = 'Total';
+        $('pageSubtitle').textContent = 'Rekap laporan kinerja Anda.';
       }
     }
 
     function configureTabs() {
       if (canSeeTeam()) {
         $('tabSection').classList.remove('hidden');
-        $('tabTeamLabel').textContent = teamLabel();
+        if (isStafPengamat()) {
+          $('tabTeamLabel').textContent = 'Laporan D.I';
+          $('tabMonitoringLabel').classList.remove('hidden');
+        } else {
+          $('tabTeamLabel').textContent = 'Laporan Semua';
+          $('tabMonitoringLabel').classList.add('hidden');
+        }
       } else {
         $('tabSection').classList.add('hidden');
         $('listTitle').textContent = 'Laporan Saya';
@@ -318,17 +341,13 @@
       const myId = currentProfile[COLUMNS.users.id];
       const di = currentProfile[COLUMNS.users.daerahIrigasi];
 
-      // Laporan saya
       const myResult = await getLaporanByPetugas(myId);
       allMyReports = myResult.data || [];
 
-      // Laporan tim / D.I / semua
       if (canSeeTeam()) {
         try {
           let query = client.from('v_laporan_foto').select('*').order('created_at', { ascending: false });
-          if (role() === 'staf_pengamat' && di) {
-            query = query.eq('daerah_irigasi', di);
-          }
+          if (isStafPengamat() && di) query = query.eq('daerah_irigasi', di);
           const { data, error } = await query;
           if (error) throw error;
           allTeamReports = data || [];
@@ -338,10 +357,37 @@
         }
       }
 
+      if (isStafPengamat() && di) {
+        try {
+          const { data, error } = await client
+            .from('users')
+            .select('id_petugas, nama, role, foto_apps, foto_pegawai')
+            .eq('daerah_irigasi', di)
+            .in('role', ['ppa', 'pekarya']);
+          if (error) throw error;
+          allMembers = data || [];
+        } catch (err) {
+          console.warn('Gagal memuat anggota:', err);
+          allMembers = [];
+        }
+      }
+
       applyFilter();
     }
 
     function applyFilter() {
+      if (currentTab === 'monitoring') {
+        $('chartSection').classList.add('hidden');
+        $('listSection').classList.add('hidden');
+        $('monitoringSection').classList.remove('hidden');
+        renderMonitoring();
+        return;
+      }
+
+      $('chartSection').classList.remove('hidden');
+      $('listSection').classList.remove('hidden');
+      $('monitoringSection').classList.add('hidden');
+
       const source = (currentTab === 'team') ? allTeamReports : allMyReports;
       const now = new Date();
       let cutoff = 0;
@@ -424,7 +470,7 @@
     function renderList() {
       const list = $('reportList');
       $('listCount').textContent = `${currentList.length} laporan`;
-      $('listTitle').textContent = currentTab === 'team' ? teamLabel() : 'Laporan Saya';
+      $('listTitle').textContent = currentTab === 'team' ? 'Laporan D.I' : 'Laporan Saya';
 
       if (currentList.length === 0) {
         list.innerHTML = `<div class="text-center py-10 px-4"><i data-lucide="inbox" class="w-10 h-10 mx-auto text-[var(--text-sec)] opacity-40 mb-2"></i><p class="text-[15px] font-bold text-[var(--text-main)]">Belum ada laporan</p><p class="text-[12px] text-[var(--text-sec)] mt-1">Laporan pada periode ini akan tampil di sini.</p></div>`;
@@ -454,6 +500,90 @@
         row.addEventListener('click', () => openDetail(parseInt(row.dataset.idx, 10)));
       });
       icons();
+    }
+
+    async function renderMonitoring() {
+      const list = $('monitoringList');
+      $('monitoringCount').textContent = `${allMembers.length} anggota`;
+
+      if (allMembers.length === 0) {
+        list.innerHTML = `<div class="text-center py-10 px-4"><i data-lucide="users" class="w-10 h-10 mx-auto text-[var(--text-sec)] opacity-40 mb-2"></i><p class="text-[15px] font-bold text-[var(--text-main)]">Belum ada anggota</p><p class="text-[12px] text-[var(--text-sec)] mt-1">Anggota D.I Anda akan tampil di sini.</p></div>`;
+        icons();
+        return;
+      }
+
+      const todayIso = new Date().toISOString().split('T')[0];
+
+      // Ambil laporan hari ini untuk semua anggota
+      const { data: todayReports } = await client
+        .from('laporan')
+        .select('id_petugas, status_verifikasi')
+        .eq('tanggal', todayIso)
+        .in('id_petugas', allMembers.map(m => m.id_petugas));
+
+      const reportsByPetugas = {};
+      (todayReports || []).forEach(r => {
+        if (!reportsByPetugas[r.id_petugas]) reportsByPetugas[r.id_petugas] = [];
+        reportsByPetugas[r.id_petugas].push(r);
+      });
+
+      list.innerHTML = allMembers.map(m => {
+        const reports = reportsByPetugas[m.id_petugas] || [];
+        const hasReport = reports.length > 0;
+        const status = hasReport ? 'Sudah Absen' : 'Belum Absen';
+        const badgeClass = hasReport ? 'bg-[#34C759]/15 text-[#248A3D]' : 'bg-[#FF3B30]/15 text-[#D70015]';
+        const foto = m.foto_apps || m.foto_pegawai;
+        const fotoUrl = getDriveImageUrl(foto, 'assets/img/pegawai.png');
+
+        return `
+          <div class="report-row" data-member-id="${m.id_petugas}">
+            <img src="${fotoUrl}" class="w-11 h-11 rounded-full object-cover bg-slate-200 shrink-0" onerror="this.src='assets/img/pegawai.png'">
+            <div class="flex-1 min-w-0">
+              <p class="text-[14px] font-bold text-[var(--text-main)] truncate">${escapeHtml(m.nama)}</p>
+              <p class="text-[12px] text-[var(--text-sec)] truncate mt-0.5">${m.role === 'ppa' ? 'PPA' : 'Pekarya'} • ${m.id_petugas}</p>
+            </div>
+            <span class="badge ${badgeClass}" style="background: ${hasReport ? 'rgba(52,199,89,.15)' : 'rgba(255,59,48,.15)'}; color: ${hasReport ? '#248A3D' : '#D70015'};">${status}</span>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.report-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const memberId = row.dataset.memberId;
+          showMemberReports(memberId);
+        });
+      });
+      icons();
+    }
+
+    async function showMemberReports(memberId) {
+      const member = allMembers.find(m => m.id_petugas === memberId);
+      if (!member) return;
+
+      const { data, error } = await client
+        .from('v_laporan_foto')
+        .select('*')
+        .eq('id_petugas', memberId)
+        .order('created_at', { ascending: false })
+        .limit(30);
+
+      if (error) return toast('Gagal memuat laporan anggota', 'error');
+
+      allTeamReports = data || [];
+      currentTab = 'team';
+      currentRange = 'all';
+      $('listTitle').textContent = `Laporan ${member.nama}`;
+
+      // Tampilkan di list section, sembunyikan monitoring
+      $('monitoringSection').classList.add('hidden');
+      $('chartSection').classList.remove('hidden');
+      $('listSection').classList.remove('hidden');
+
+      currentList = data || [];
+      renderSummary();
+      renderChart();
+      renderVolume();
+      renderList();
     }
 
     function statusBadge(status) {
@@ -510,7 +640,6 @@
       $('detUraian').textContent = r.uraian_kegiatan || '-';
       $('detCatatan').textContent = r.catatan_lapangan || r.usulan_perbaikan || '-';
 
-      // Aksi verifikasi: hanya jika verifikator DAN status masih menunggu DAN bukan laporan sendiri
       const canVerify = isVerifikator()
         && r.status_verifikasi === 'menunggu'
         && r.id_petugas !== currentProfile[COLUMNS.users.id];
@@ -555,6 +684,10 @@
           document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
           chip.classList.add('active');
           currentRange = chip.dataset.range;
+          if (currentTab === 'monitoring') {
+            currentTab = 'mine';
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'mine'));
+          }
           applyFilter();
         });
       });
