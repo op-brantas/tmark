@@ -1,5 +1,4 @@
 // assets/js/layout.js
-
 import { logout, getDriveImageUrl } from './supabase.js';
 import { toast } from './ui.js';
 
@@ -124,7 +123,7 @@ export function renderLayout(activeMenu, pageTitle, profile, options = {}) {
 }
 
 // ==========================================
-// SCROLL HANDLER (DIPERBAIKI: TIDAK MEMUDARKAN JUDUL DI DESKTOP)
+// SCROLL HANDLER
 // ==========================================
 let scrollListenerAdded = false;
 function initScrollInteractions(alwaysShowCenterTitle = false) {
