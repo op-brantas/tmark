@@ -3,17 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
   <title>Daftar Tugas - BBWS Brantas</title>
 
   <script>
-    (function() {
+    (function () {
       const saved = localStorage.getItem('bbws_theme');
-      document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+      const theme = saved === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
     })();
   </script>
 
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -21,35 +29,100 @@
   <script>
     tailwind.config = {
       darkMode: ['selector', '[data-theme="dark"]'],
-      theme: { extend: { fontFamily: { sans: ['-apple-system', 'Inter', 'sans-serif'] } } }
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'],
+            mono: ['"SF Mono"', 'JetBrains Mono', 'monospace']
+          }
+        }
+      }
     }
   </script>
+
   <link rel="stylesheet" href="assets/css/design-system.css">
 
   <style>
-    .ios-card { background: var(--glass-card-bg); border-radius: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid var(--border-soft); padding: 20px; margin-bottom: 16px; }
-    .ios-segmented { display: flex; gap: 4px; background: rgba(118, 118, 128, 0.12); padding: 3px; border-radius: 12px; }
-    [data-theme="dark"] .ios-segmented { background: rgba(255, 255, 255, 0.08); }
-    .tab-btn { flex: 1; padding: 8px 6px; font-size: 11px; font-weight: 700; border-radius: 9px; text-align: center; color: var(--text-sec); transition: all 0.22s var(--tactile-curve); cursor: pointer; }
-    .tab-btn.active { background: var(--bg-app-2); color: var(--text-main); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
-    #mapPicker { height: 210px; width: 100%; border-radius: 16px; overflow: hidden; border: 0.5px solid var(--border-soft); z-index: 1; }
-    [data-theme="dark"] #mapPicker .leaflet-tile-pane { filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(1.05); }
+    /* ---------- Chip / badge ---------- */
+    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 9999px; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+    .chip-blue   { background: var(--pupr-blue-soft); color: var(--pupr-blue); }
+    .chip-purple { background: rgba(175, 82, 222, .15); color: #AF52DE; }
+    .chip-green  { background: var(--success-bg); color: var(--success-text); }
+    .chip-amber  { background: var(--warning-bg); color: var(--warning-text); }
+
+    /* ---------- Segmented control ---------- */
+    .ios-segmented { display: flex; gap: 4px; background: rgba(118, 118, 128, .12); padding: 3px; border-radius: 12px; }
+    [data-theme="dark"] .ios-segmented { background: rgba(255, 255, 255, .08); }
+    .seg-btn { flex: 1; padding: 8px 8px; font-size: 12px; font-weight: 700; border-radius: 9px; text-align: center; color: var(--text-sec); cursor: pointer; white-space: nowrap; transition: all .22s var(--tactile-curve); }
+    .seg-btn.active { background: var(--bg-app-2); color: var(--text-main); box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+    [data-theme="dark"] .seg-btn.active { background: #3A3A3C; }
+    .seg-count { margin-left: 4px; font-size: 10.5px; font-weight: 800; opacity: .6; font-variant-numeric: tabular-nums; }
+
+    /* ---------- Kartu tugas ---------- */
+    .task-card { cursor: pointer; }
+    .task-card:active { transform: scale(.985); }
+    .avatar-stack > * + * { margin-left: -8px; }
+    .mini-avatar { width: 26px; height: 26px; border-radius: 9999px; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #fff; box-shadow: 0 0 0 2px var(--bg-app-2); flex-shrink: 0; }
+
+    /* ---------- Sheet (bottom sheet versi flex: header, isi scroll, footer) ---------- */
+    .sheet-flex { display: flex; flex-direction: column; overflow: hidden; max-height: 92dvh; padding-bottom: 0; background: var(--bg-app); }
+    .sheet-flex .ios-sheet-header { background: var(--bg-app); border-bottom: .5px solid var(--border-soft); padding-bottom: 10px; }
+    .sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px 16px 20px; }
+    .sheet-footer { position: relative; z-index: 5; display: flex; gap: 12px; padding: 12px 16px calc(12px + var(--safe-bottom)); background: var(--bg-app-2); border-top: .5px solid var(--border-soft); }
+
+    .section-label { padding: 0 4px 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-sec); }
+    .section-card { background: var(--bg-app-2); border-radius: var(--radius-lg); border: .5px solid var(--border-soft); padding: 16px; }
+
+    /* ---------- Baris anggota ---------- */
+    .member-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 14px; text-align: left; border: .5px solid transparent; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+    .member-row:active { background: var(--row-pressed, rgba(118, 118, 128, .12)); }
+    .member-row.selected { background: var(--pupr-blue-soft); border-color: var(--pupr-blue); }
+    .member-avatar { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #fff; flex-shrink: 0; }
+    .member-check { margin-left: auto; width: 22px; height: 22px; border-radius: 9999px; border: 1.5px solid var(--border-strong); display: grid; place-items: center; color: transparent; flex-shrink: 0; transition: all .18s var(--tactile-curve); }
+    .member-row.selected .member-check { background: var(--pupr-blue); border-color: var(--pupr-blue); color: #fff; }
+
+    /* ---------- Info row (detail) ---------- */
+    .info-group { background: var(--bg-app-2); border-radius: var(--radius-lg); border: .5px solid var(--border-soft); overflow: hidden; }
+    .info-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; font-size: 14px; }
+    .info-row + .info-row::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; height: .5px; background: var(--border-strong); }
+    .info-row dt { color: var(--text-sec); flex-shrink: 0; }
+    .info-row dd { color: var(--text-main); font-weight: 600; text-align: right; min-width: 0; }
+
+    /* ---------- Tombol foto ---------- */
+    .pick-btn { padding: 12px 0; border-radius: 16px; background: rgba(118, 118, 128, .08); border: .5px solid var(--border-soft); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--text-main); }
+
+    /* ---------- Peta ---------- */
+    #mapPicker { height: 210px; width: 100%; border-radius: 16px; overflow: hidden; border: .5px solid var(--border-soft); position: relative; z-index: 1; }
+    [data-theme="dark"] #mapPicker .leaflet-tile-pane { filter: invert(.92) hue-rotate(180deg) brightness(.95) contrast(1.05); }
   </style>
 </head>
-<body class="font-sans antialiased pb-[100px] bg-[var(--bg-app)] text-[var(--text-main)]">
+
+<body class="font-sans antialiased">
 
   <div id="app-sidebar"></div>
+
   <div class="main-content lg:pl-[260px] transition-all duration-300">
     <div id="app-header"></div>
 
-    <main class="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      
-      <div id="largeTitleBlock" class="large-title-anim flex justify-between items-center gap-3">
-        <div>
-          <h1 class="text-2xl font-extrabold text-[var(--text-main)] tracking-tight">Daftar Tugas</h1>
-          <p class="text-[13px] font-medium text-[var(--text-sec)] mt-1">Tugas Individu & Kelompok.</p>
+    <main class="max-w-2xl mx-auto px-4 sm:px-6 pt-2 pb-10 sm:py-6 space-y-5">
+
+      <!-- Judul besar (ikut collapse di HP) -->
+      <div id="largeTitleBlock" class="large-title-anim">
+        <h1 class="text-[28px] sm:text-3xl font-extrabold text-[var(--text-main)] tracking-tight leading-tight">Daftar Tugas</h1>
+        <p id="subTitle" class="text-[13px] font-medium text-[var(--text-sec)] mt-1">Tugas individu &amp; kelompok.</p>
+      </div>
+
+      <!-- Toolbar: filter + aksi -->
+      <div class="flex items-center gap-2.5">
+        <div class="ios-segmented flex-1" id="filterJenis" role="tablist" aria-label="Filter jenis tugas">
+          <button type="button" class="seg-btn active" data-filter="semua">Semua<span class="seg-count" data-count="semua">0</span></button>
+          <button type="button" class="seg-btn" data-filter="Individu">Individu<span class="seg-count" data-count="Individu">0</span></button>
+          <button type="button" class="seg-btn" data-filter="Kelompok">Kelompok<span class="seg-count" data-count="Kelompok">0</span></button>
         </div>
-        <button id="btnBeriTugas" class="hidden ios-tap px-4 py-2.5 rounded-full bg-gradient-to-b from-[#0A84FF] to-[#0066CC] text-white font-bold text-[13px] shadow-md shadow-blue-500/25 flex items-center gap-1.5 shrink-0">
+        <button id="btnRefresh" type="button" aria-label="Muat ulang" class="hidden lg:flex w-10 h-10 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 items-center justify-center text-[#007AFF] ios-tap shrink-0">
+          <i id="refreshIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+        <button id="btnBeriTugas" type="button" class="hidden ios-tap h-10 pl-3 pr-4 rounded-full bg-gradient-to-b from-[#0A84FF] to-[#0066CC] text-white font-bold text-[13px] shadow-md shadow-blue-500/25 inline-flex items-center gap-1 shrink-0">
           <i data-lucide="plus" class="w-4 h-4"></i> Beri Tugas
         </button>
       </div>
@@ -58,53 +131,147 @@
     </main>
   </div>
 
-  <!-- Modal Beri Tugas -->
-  <div id="modalTugas" class="hidden fixed inset-0 z-[100] bg-black/50 backdrop-blur-md flex-col justify-center items-center p-4">
-    <div class="ios-card bg-[var(--glass-card-bg)] w-full max-w-md max-h-[88dvh] overflow-y-auto p-5 sm:p-6 space-y-5 shadow-2xl border border-[var(--border-strong)]">
-      <div class="flex justify-between items-center border-b border-[var(--border-soft)] pb-3.5">
-        <h3 class="text-[17px] font-extrabold text-[var(--text-main)] tracking-tight">Beri Tugas Baru</h3>
-        <button onclick="closeModalTugas()" class="w-8 h-8 rounded-full bg-[rgba(118,118,128,0.12)] flex items-center justify-center text-[var(--text-sec)] ios-tap">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <div class="space-y-4">
-        <div><label class="ios-label">Judul Tugas *</label><input type="text" id="inpTugasJudul" placeholder="Cth: Perbaikan Tanggul Jebol" class="ios-input"></div>
-        <div><label class="ios-label">Jenis Tugas *</label><select id="inpTugasJenis" class="ios-input" onchange="toggleAnggota()"><option value="Individu">Individu</option><option value="Kelompok">Kelompok / Giat Kerja</option></select></div>
-      </div>
-
-      <div>
-        <label class="ios-label" id="lblAnggota">Pilih 1 Anggota (Wajib)</label>
-        <div id="listAnggota" class="max-h-40 overflow-y-auto space-y-2 border border-[var(--border-soft)] rounded-2xl p-2.5 bg-[rgba(118,118,128,0.05)]"></div>
-      </div>
-
-      <div><label class="ios-label">Instruksi / Deskripsi</label><textarea id="inpTugasDesk" rows="2" placeholder="Detail pekerjaan..." class="ios-input resize-none"></textarea></div>
-
-      <div>
-        <label class="ios-label">Foto Bukti Tugas</label>
-        <div class="grid grid-cols-2 gap-3">
-          <label class="py-3 rounded-2xl bg-[rgba(118,118,128,0.06)] border border-[var(--border-soft)] flex flex-col items-center justify-center gap-1 cursor-pointer ios-tap"><i data-lucide="camera" class="w-5 h-5 text-[var(--pupr-blue)]"></i><span class="text-[11px] font-bold">Kamera</span><input type="file" id="fileKamera" accept="image/*" capture="environment" class="hidden" onchange="handleFoto(this)"></label>
-          <label class="py-3 rounded-2xl bg-[rgba(118,118,128,0.06)] border border-[var(--border-soft)] flex flex-col items-center justify-center gap-1 cursor-pointer ios-tap"><i data-lucide="image" class="w-5 h-5 text-[#34C759]"></i><span class="text-[11px] font-bold">Galeri</span><input type="file" id="fileGaleri" accept="image/*" class="hidden" onchange="handleFoto(this)"></label>
+  <!-- ============================================================
+       SHEET: DETAIL TUGAS
+       ============================================================ -->
+  <div id="sheetDetail" class="ios-sheet-backdrop" aria-hidden="true">
+    <div class="ios-bottom-sheet sheet-flex" role="dialog" aria-modal="true" aria-labelledby="detailHeading">
+      <div class="ios-sheet-header">
+        <div class="ios-grabber"></div>
+        <div class="flex items-center justify-between gap-3">
+          <h3 id="detailHeading" class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Detail Tugas</h3>
+          <button type="button" data-close aria-label="Tutup" class="w-8 h-8 rounded-full bg-[rgba(118,118,128,.14)] flex items-center justify-center text-[var(--text-sec)] ios-tap">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
-        <div id="previewFoto" class="hidden mt-3 w-full h-36 rounded-2xl overflow-hidden border border-[var(--border-soft)]"><img id="imgPreview" class="w-full h-full object-cover"></div>
       </div>
+      <div id="detailBody" class="sheet-scroll space-y-4"></div>
+    </div>
+  </div>
 
-      <div class="border-t border-[var(--border-soft)] pt-4 space-y-3">
-        <label class="ios-label mb-1">Titik Lokasi Tugas</label>
-        <div class="ios-segmented">
-          <button type="button" class="tab-btn active" id="tabAuto" onclick="switchLocTab('auto')">Otomatis GPS</button>
-          <button type="button" class="tab-btn" id="tabMaps" onclick="switchLocTab('maps')">Pilih dari Maps</button>
-          <button type="button" class="tab-btn" id="tabManual" onclick="switchLocTab('manual')">Input Manual</button>
+  <!-- ============================================================
+       SHEET: FORM BERI TUGAS
+       ============================================================ -->
+  <div id="sheetForm" class="ios-sheet-backdrop" aria-hidden="true">
+    <div class="ios-bottom-sheet sheet-flex" role="dialog" aria-modal="true" aria-labelledby="formHeading">
+      <div class="ios-sheet-header">
+        <div class="ios-grabber"></div>
+        <div class="flex items-center justify-between gap-3">
+          <h3 id="formHeading" class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Beri Tugas Baru</h3>
+          <button type="button" data-close aria-label="Tutup" class="w-8 h-8 rounded-full bg-[rgba(118,118,128,.14)] flex items-center justify-center text-[var(--text-sec)] ios-tap">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
-        <div id="locAuto"><button type="button" onclick="ambilLokasiGPS()" class="w-full py-3 rounded-2xl bg-[rgba(118,118,128,0.06)] border border-[var(--border-soft)] flex items-center justify-between px-4 ios-tap"><span id="lblLokasiAuto" class="text-xs font-semibold text-[var(--text-sec)]">Ambil Koordinat GPS Saat Ini</span><i data-lucide="crosshair" class="w-4 h-4 text-[var(--pupr-blue)]"></i></button></div>
-        <div id="locMaps" class="hidden space-y-2"><p class="text-[11px] text-[var(--text-sec)] text-center">Geser peta & ketuk untuk memilih titik.</p><div id="mapPicker"></div></div>
-        <div id="locManual" class="hidden space-y-3"><div class="grid grid-cols-2 gap-3"><div><label class="ios-label text-[11px]">Latitude</label><input type="number" step="any" id="inpLat" placeholder="-8.44..." class="ios-input text-xs font-mono"></div><div><label class="ios-label text-[11px]">Longitude</label><input type="number" step="any" id="inpLng" placeholder="114.19..." class="ios-input text-xs font-mono"></div></div><button type="button" onclick="simpanManual()" class="w-full py-2.5 rounded-xl bg-[var(--pupr-blue-soft)] text-[var(--pupr-blue)] text-xs font-bold ios-tap">Simpan Koordinat Manual</button></div>
-        <div id="resultLoc" class="hidden p-3 rounded-2xl bg-[var(--pupr-blue-soft)] border border-[var(--pupr-blue)]/40 flex items-center justify-between"><span id="lblResultLoc" class="text-xs font-bold text-[var(--pupr-blue)] font-mono">-</span><i data-lucide="check-circle" class="w-4 h-4 text-[var(--pupr-blue)]"></i></div>
       </div>
 
-      <div class="flex gap-3 pt-2">
-        <button type="button" onclick="closeModalTugas()" class="flex-1 py-3.5 rounded-full bg-[rgba(118,118,128,0.14)] text-[var(--text-main)] font-bold text-[14px] ios-tap">Batal</button>
-        <button type="button" onclick="submitTugas()" id="btnSubmitTugas" class="flex-1 py-3.5 rounded-full bg-gradient-to-b from-[#0A84FF] to-[#0066CC] text-white font-bold text-[14px] shadow-lg shadow-blue-500/25 ios-tap">Kirim Tugas</button>
+      <div class="sheet-scroll space-y-5">
+
+        <!-- 1. Informasi -->
+        <section>
+          <p class="section-label">Informasi Tugas</p>
+          <div class="section-card space-y-4">
+            <div>
+              <label class="ios-label" for="inpTugasJudul">Judul Tugas *</label>
+              <input type="text" id="inpTugasJudul" maxlength="120" autocomplete="off" placeholder="Cth: Perbaikan Tanggul Jebol" class="ios-input">
+            </div>
+            <div>
+              <label class="ios-label">Jenis Tugas *</label>
+              <div class="ios-segmented" id="segJenis">
+                <button type="button" class="seg-btn active" data-jenis="Individu">Individu</button>
+                <button type="button" class="seg-btn" data-jenis="Kelompok">Kelompok / Giat Kerja</button>
+              </div>
+            </div>
+            <div>
+              <label class="ios-label" for="inpTugasDesk">Instruksi / Deskripsi</label>
+              <textarea id="inpTugasDesk" rows="3" placeholder="Detail pekerjaan..." class="ios-input resize-none"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Anggota -->
+        <section>
+          <div class="flex items-end justify-between px-1 pb-1.5">
+            <p id="lblAnggota" class="section-label" style="padding:0">Anggota (pilih 1)</p>
+            <span id="memberCount" class="text-[12px] font-bold text-[var(--pupr-blue)] tabular-nums">0 dipilih</span>
+          </div>
+          <div class="section-card space-y-2.5" style="padding:12px">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-[var(--text-sec)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="search" id="memberSearch" autocomplete="off" placeholder="Cari nama atau ID..." class="ios-input !pl-10">
+            </div>
+            <div id="memberList" class="max-h-60 overflow-y-auto space-y-1"></div>
+          </div>
+        </section>
+
+        <!-- 3. Foto -->
+        <section>
+          <p class="section-label">Foto Bukti (opsional)</p>
+          <div class="section-card space-y-3">
+            <div id="fotoPreviewWrap" class="hidden relative w-full h-40 rounded-2xl overflow-hidden border border-[var(--border-soft)]">
+              <img id="imgPreview" alt="Pratinjau foto" class="w-full h-full object-cover">
+              <button type="button" id="btnFotoRemove" aria-label="Hapus foto" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center ios-tap">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="pick-btn ios-tap">
+                <i data-lucide="camera" class="w-5 h-5 text-[var(--pupr-blue)]"></i>Kamera
+                <input type="file" id="fileKamera" accept="image/*" capture="environment" class="hidden">
+              </label>
+              <label class="pick-btn ios-tap">
+                <i data-lucide="image" class="w-5 h-5 text-[#34C759]"></i>Galeri
+                <input type="file" id="fileGaleri" accept="image/*" class="hidden">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Lokasi -->
+        <section>
+          <p class="section-label">Titik Lokasi (opsional)</p>
+          <div class="section-card space-y-3">
+            <div class="ios-segmented" id="segLoc">
+              <button type="button" class="seg-btn active" data-loc="auto">GPS</button>
+              <button type="button" class="seg-btn" data-loc="maps">Peta</button>
+              <button type="button" class="seg-btn" data-loc="manual">Manual</button>
+            </div>
+
+            <div id="locAuto">
+              <button type="button" id="btnGps" class="w-full py-3 rounded-2xl bg-[rgba(118,118,128,.08)] border border-[var(--border-soft)] flex items-center justify-between px-4 ios-tap">
+                <span id="lblGps" class="text-[13px] font-semibold text-[var(--text-sec)]">Ambil koordinat GPS saat ini</span>
+                <i data-lucide="crosshair" class="w-4 h-4 text-[var(--pupr-blue)]"></i>
+              </button>
+            </div>
+
+            <div id="locMaps" class="hidden space-y-2">
+              <p class="text-[12px] text-[var(--text-sec)] text-center">Ketuk peta untuk memilih titik.</p>
+              <div id="mapPicker"></div>
+            </div>
+
+            <div id="locManual" class="hidden space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="ios-label" for="inpLat">Latitude</label><input type="number" step="any" id="inpLat" placeholder="-7.92" class="ios-input font-mono"></div>
+                <div><label class="ios-label" for="inpLng">Longitude</label><input type="number" step="any" id="inpLng" placeholder="113.82" class="ios-input font-mono"></div>
+              </div>
+              <button type="button" id="btnManualSave" class="w-full py-2.5 rounded-xl bg-[var(--pupr-blue-soft)] text-[var(--pupr-blue)] text-[13px] font-bold ios-tap">Simpan Koordinat</button>
+            </div>
+
+            <div id="resultLoc" class="hidden p-3 rounded-2xl bg-[var(--pupr-blue-soft)] border border-[var(--pupr-blue)]/40 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="map-pin" class="w-4 h-4 text-[var(--pupr-blue)] shrink-0"></i>
+                <span id="lblResultLoc" class="text-[12px] font-bold text-[var(--pupr-blue)] font-mono truncate">-</span>
+              </div>
+              <button type="button" id="btnLokasiClear" aria-label="Hapus lokasi" class="w-7 h-7 rounded-full bg-white/60 dark:bg-white/10 flex items-center justify-center text-[var(--pupr-blue)] ios-tap shrink-0">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="sheet-footer">
+        <button type="button" data-close class="flex-1 py-3.5 rounded-full bg-[rgba(118,118,128,.14)] text-[var(--text-main)] font-bold text-[14px] ios-tap">Batal</button>
+        <button type="button" id="btnSubmitTugas" class="flex-[1.4] py-3.5 rounded-full bg-gradient-to-b from-[#0A84FF] to-[#0066CC] text-white font-bold text-[14px] shadow-lg shadow-blue-500/25 ios-tap flex items-center justify-center gap-2 disabled:opacity-60">Kirim Tugas</button>
       </div>
     </div>
   </div>
@@ -114,211 +281,528 @@
   <script type="module">
     import { checkSession, initSupabase } from './assets/js/supabase.js';
     import { toast, skeleton, emptyState, errorState } from './assets/js/ui.js';
-    import { escapeHtml } from './assets/js/format.js';
+    import { driveUrl } from './assets/js/format.js';
     import { renderLayout, updateLayoutProfile } from './assets/js/layout.js';
     import { getCachedProfile } from './assets/js/guard.js';
     import { COLUMNS } from './assets/js/config.js';
     import { uploadImage } from './assets/js/upload.js';
 
+    /* ---------- Util ---------- */
     const $ = (id) => document.getElementById(id);
-    let currentProfile = null;
     const client = initSupabase();
-    let selectedFotoFile = null;
-    let selectedLokasi = null;
-    let map = null;
-    let marker = null;
+    const ROLE_ASSIGN = ['staf_pengamat', 'pimpinan', 'admin'];
+    const ROLE_SCOPED = ['ppa', 'pekarya'];
 
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const icons = () => { if (window.lucide) lucide.createIcons(); };
+
+    const AVATAR_BG = [
+      'linear-gradient(135deg,#0A84FF,#0066CC)', 'linear-gradient(135deg,#30D158,#248A3D)',
+      'linear-gradient(135deg,#FF9F0A,#FF8000)', 'linear-gradient(135deg,#BF5AF2,#8944AB)',
+      'linear-gradient(135deg,#5AC8FA,#007AFF)', 'linear-gradient(135deg,#FF6482,#D70015)'
+    ];
+    const avatarBg = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return AVATAR_BG[h % AVATAR_BG.length]; };
+    const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+    function fmtDate(v) {
+      if (!v) return '';
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00') : new Date(v);
+      return isNaN(d) ? String(v) : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function statusMeta(status) {
+      const s = String(status || 'pending').toLowerCase();
+      if (['selesai', 'done', 'completed'].includes(s)) return { label: 'Selesai', cls: 'chip-green' };
+      if (['proses', 'dikerjakan', 'berjalan', 'in_progress'].includes(s)) return { label: 'Dikerjakan', cls: 'chip-blue' };
+      return { label: 'Menunggu', cls: 'chip-amber' };
+    }
+
+    function normLoc(v) {
+      try {
+        const o = typeof v === 'string' ? JSON.parse(v) : v;
+        const lat = Number(o?.lat ?? o?.latitude), lng = Number(o?.lng ?? o?.longitude);
+        return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+      } catch { return null; }
+    }
+    const mapsUrl = (l) => `https://www.google.com/maps?q=${l.lat},${l.lng}`;
+
+    /* ---------- State ---------- */
+    const state = {
+      profile: null, tugas: [], filter: 'semua',
+      members: [], membersLoaded: false, selected: new Set(), jenis: 'Individu', query: '',
+      foto: null, fotoUrl: null, lokasi: null, submitting: false
+    };
+    let map = null, marker = null;
+
+    /* ---------- Sheet helper ---------- */
+    function openSheet(el) { el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); }
+    function closeSheet(el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); }
+    // Kunci scroll latar selama ada sheet terbuka (termasuk saat ditutup lewat gestur tarik di layout.js)
+    const lockObserver = new MutationObserver(() => {
+      document.body.style.overflow = document.querySelector('.ios-sheet-backdrop.open') ? 'hidden' : '';
+    });
+
+    /* ============================================================
+       INIT
+       ============================================================ */
     (async function init() {
-      const cached = getCachedProfile();
-      renderLayout('tugas', 'Daftar Tugas', cached);
-      if (cached) { currentProfile = cached; if (['staf_pengamat', 'pimpinan', 'admin'].includes(cached.role)) $('btnBeriTugas').classList.remove('hidden'); await loadTugas(); }
+      renderLayout('tugas', 'Daftar Tugas', getCachedProfile(), { showSync: true, onSync: () => refresh(true) });
+      skeleton($('tugasList'), 3);
+      bindEvents();
+      ['sheetDetail', 'sheetForm'].forEach((id) => lockObserver.observe($(id), { attributes: true, attributeFilter: ['class'] }));
+      icons();
 
       const session = await checkSession();
       if (!session?.profile) { window.location.href = 'index.html'; return; }
-      currentProfile = session.profile;
-      updateLayoutProfile(currentProfile, 'Daftar Tugas');
-      if (['staf_pengamat', 'pimpinan', 'admin'].includes(currentProfile.role)) $('btnBeriTugas').classList.remove('hidden');
-      await loadTugas();
+      state.profile = session.profile;
+      updateLayoutProfile(state.profile, 'Daftar Tugas');
 
-      $('modalTugas').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModalTugas(); });
-      if (window.lucide) lucide.createIcons();
+      const role = state.profile[COLUMNS.users.role];
+      if (ROLE_ASSIGN.includes(role)) $('btnBeriTugas').classList.remove('hidden');
+      if (ROLE_SCOPED.includes(role)) $('subTitle').textContent = 'Tugas yang diberikan kepada Anda.';
+
+      await loadTugas();
     })();
 
-    async function loadTugas() {
+    /* ============================================================
+       DAFTAR TUGAS
+       ============================================================ */
+    async function loadTugas({ silent = false } = {}) {
       const listEl = $('tugasList');
-      skeleton(listEl, 3);
-      let query = client.from('tugas').select(`*, tugas_anggota ( id_petugas, users(nama) )`).order('created_at', { ascending: false });
-      const role = currentProfile[COLUMNS.users.role];
-      if (!['ppa', 'pekarya'].includes(role)) query = query.eq('daerah_irigasi', currentProfile[COLUMNS.users.daerahIrigasi]);
+      if (!silent) skeleton(listEl, 3);
+
+      const role = state.profile[COLUMNS.users.role];
+      const scoped = ROLE_SCOPED.includes(role);
+
+      let query = client.from('tugas')
+        .select('*, tugas_anggota ( id_petugas, users(nama) )')
+        .order('created_at', { ascending: false });
+      if (!scoped) query = query.eq('daerah_irigasi', state.profile[COLUMNS.users.daerahIrigasi]);
+
       const { data, error } = await query;
-      if (error) { errorState(listEl, 'Gagal memuat daftar tugas.', loadTugas); return; }
-      let filtered = data || [];
-      if (['ppa', 'pekarya'].includes(role)) filtered = filtered.filter(t => t.tugas_anggota?.some(a => a.id_petugas === currentProfile[COLUMNS.users.id]));
-      if (filtered.length === 0) { emptyState(listEl, { icon: '📌', title: 'Belum ada tugas', desc: 'Tugas individu maupun kelompok akan tampil di sini.' }); return; }
-      listEl.innerHTML = filtered.map(t => {
-        const isGroup = t.jenis_tugas === 'Kelompok';
-        const badgeClass = isGroup ? 'bg-purple-500/15 text-purple-600 dark:text-purple-400' : 'bg-[var(--pupr-blue-soft)] text-[var(--pupr-blue)]';
-        const anggotaNames = t.tugas_anggota?.map(a => a.users?.nama).filter(Boolean).join(', ') || 'Belum ada';
-        return `<div class="ios-card p-5 ios-tap"><div class="flex justify-between items-start gap-2"><div><span class="inline-block text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${badgeClass}">${escapeHtml(t.jenis_tugas || 'Individu')}</span><h3 class="text-[16px] font-bold text-[var(--text-main)] mt-1.5 tracking-tight">${escapeHtml(t.judul_tugas || '-')}</h3></div><span class="text-[11px] font-semibold text-[var(--text-sec)] shrink-0 tabular-nums">${escapeHtml(t.tanggal_diberikan || '')}</span></div><p class="text-[13px] text-[var(--text-sec)] mt-2 leading-relaxed">${escapeHtml(t.deskripsi || '-')}</p><div class="mt-3.5 pt-3 border-t border-[var(--border-soft)] text-[12px] text-[var(--text-sec)]"><span class="font-bold text-[var(--text-main)]">Anggota:</span> ${escapeHtml(anggotaNames)}</div></div>`;
-      }).join('');
+      if (error) { errorState(listEl, 'Gagal memuat daftar tugas.', () => loadTugas()); return false; }
+
+      let rows = data || [];
+      // Catatan: penyaringan di klien bukan batas keamanan. Pastikan RLS Supabase membatasi baris tugas.
+      if (scoped) rows = rows.filter((t) => t.tugas_anggota?.some((a) => a.id_petugas === state.profile[COLUMNS.users.id]));
+
+      state.tugas = rows;
+      renderList();
+      return true;
     }
 
-    window.handleFoto = function(input) {
-      const file = input.files[0];
-      if (!file) return;
-      selectedFotoFile = file;
-      $('imgPreview').src = URL.createObjectURL(file);
-      $('previewFoto').classList.remove('hidden');
-    };
+    function renderList() {
+      const listEl = $('tugasList');
+      const all = state.tugas;
 
-    window.toggleAnggota = function() {
-      const jenis = $('inpTugasJenis').value;
-      $('lblAnggota').innerText = jenis === 'Individu' ? 'Pilih 1 Anggota (Wajib)' : 'Pilih Anggota Kelompok (Bisa lebih dari 1)';
-      if (jenis === 'Individu') {
-        const checked = Array.from(document.querySelectorAll('.chk-anggota:checked'));
-        checked.slice(1).forEach(el => { el.checked = false; });
+      const counts = { semua: all.length, Individu: 0, Kelompok: 0 };
+      all.forEach((t) => { if (counts[t.jenis_tugas] != null) counts[t.jenis_tugas]++; });
+      document.querySelectorAll('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count] ?? 0; });
+
+      const rows = state.filter === 'semua' ? all : all.filter((t) => t.jenis_tugas === state.filter);
+
+      if (rows.length === 0) {
+        emptyState(listEl, {
+          icon: '📌',
+          title: all.length === 0 ? 'Belum ada tugas' : `Tidak ada tugas ${state.filter.toLowerCase()}`,
+          desc: all.length === 0 ? 'Tugas individu maupun kelompok akan tampil di sini.' : 'Coba pilih filter lain.'
+        });
+        return;
       }
-    };
 
-    window.switchLocTab = function(tab) {
-      ['auto', 'maps', 'manual'].forEach(t => {
-        $(`tab${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('active', t === tab);
-        $(`loc${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab);
+      listEl.innerHTML = rows.map(taskCard).join('');
+      icons();
+    }
+
+    function taskCard(t) {
+      const isGroup = t.jenis_tugas === 'Kelompok';
+      const st = statusMeta(t.status);
+      const members = (t.tugas_anggota || []).map((a) => a.users?.nama).filter(Boolean);
+      const shown = members.slice(0, 3);
+      const loc = normLoc(t.koordinat_tugas);
+
+      const avatars = shown.length
+        ? `<div class="avatar-stack flex items-center">${shown.map((n) => `<span class="mini-avatar" style="background:${avatarBg(n)}">${esc(initials(n))}</span>`).join('')}</div>`
+        : '';
+      const names = members.length === 0 ? 'Belum ada anggota'
+        : members.length === 1 ? members[0] : `${members[0]} +${members.length - 1}`;
+
+      return `
+        <article class="ios-card task-card p-4" data-id="${esc(t.id)}" role="button" tabindex="0">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="chip ${isGroup ? 'chip-purple' : 'chip-blue'}">${esc(t.jenis_tugas || 'Individu')}</span>
+              <span class="chip ${st.cls}">${st.label}</span>
+            </div>
+            <span class="text-[11px] font-semibold text-[var(--text-sec)] shrink-0 tabular-nums pt-0.5">${esc(fmtDate(t.tanggal_diberikan || t.created_at))}</span>
+          </div>
+          <h3 class="mt-2 text-[16px] font-bold text-[var(--text-main)] tracking-tight">${esc(t.judul_tugas || '-')}</h3>
+          <p class="mt-1 text-[13px] text-[var(--text-sec)] leading-relaxed line-clamp-2">${esc(t.deskripsi || 'Tanpa deskripsi.')}</p>
+          <div class="mt-3 pt-3 border-t border-[var(--border-soft)] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${avatars}
+              <span class="text-[12px] font-semibold text-[var(--text-sec)] truncate">${esc(names)}</span>
+            </div>
+            <div class="flex items-center gap-2 text-[var(--text-sec)] shrink-0">
+              ${t.foto_bukti_drive_id ? '<i data-lucide="image" class="w-4 h-4"></i>' : ''}
+              ${loc ? '<i data-lucide="map-pin" class="w-4 h-4"></i>' : ''}
+              <i data-lucide="chevron-right" class="w-4 h-4" style="color:var(--chevron)"></i>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    async function refresh(manual) {
+      if (!state.profile) return;
+      const spinners = [$('mobileSyncIcon'), $('refreshIcon')];
+      spinners.forEach((i) => i?.classList.add('animate-spin'));
+      const ok = await loadTugas();
+      spinners.forEach((i) => i?.classList.remove('animate-spin'));
+      if (manual && ok) toast('Data berhasil disinkronkan', 'success');
+    }
+
+    /* ============================================================
+       DETAIL TUGAS
+       ============================================================ */
+    function openDetail(id) {
+      const t = state.tugas.find((x) => String(x.id) === String(id));
+      if (!t) return;
+      const st = statusMeta(t.status);
+      const isGroup = t.jenis_tugas === 'Kelompok';
+      const loc = normLoc(t.koordinat_tugas);
+      const anggota = (t.tugas_anggota || []);
+
+      $('detailBody').innerHTML = `
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5 mb-2">
+            <span class="chip ${isGroup ? 'chip-purple' : 'chip-blue'}">${esc(t.jenis_tugas || 'Individu')}</span>
+            <span class="chip ${st.cls}">${st.label}</span>
+          </div>
+          <h2 class="text-[22px] font-extrabold text-[var(--text-main)] tracking-tight leading-tight">${esc(t.judul_tugas || '-')}</h2>
+        </div>
+
+        <dl class="info-group">
+          <div class="info-row"><dt>Tanggal</dt><dd>${esc(fmtDate(t.tanggal_diberikan || t.created_at) || '-')}</dd></div>
+          <div class="info-row"><dt>Daerah Irigasi</dt><dd>${esc(t.daerah_irigasi || '-')}</dd></div>
+          <div class="info-row"><dt>Anggota</dt><dd>${anggota.length} orang</dd></div>
+        </dl>
+
+        <section>
+          <p class="section-label">Instruksi</p>
+          <div class="section-card text-[14px] leading-relaxed text-[var(--text-main)] whitespace-pre-line">${esc(t.deskripsi || 'Tanpa deskripsi.')}</div>
+        </section>
+
+        ${t.foto_bukti_drive_id ? `
+        <section>
+          <p class="section-label">Foto Bukti</p>
+          <img src="${esc(driveUrl(t.foto_bukti_drive_id, 'assets/img/pegawai.png'))}" alt="Foto bukti tugas"
+               class="w-full max-h-72 object-cover rounded-2xl border border-[var(--border-soft)]"
+               onerror="this.closest('section').remove()">
+        </section>` : ''}
+
+        ${loc ? `
+        <section>
+          <p class="section-label">Lokasi</p>
+          <div class="section-card flex items-center justify-between gap-3">
+            <span class="text-[12px] font-bold font-mono text-[var(--text-main)] truncate">${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}</span>
+            <a href="${esc(mapsUrl(loc))}" target="_blank" rel="noopener" class="shrink-0 px-3.5 py-2 rounded-full bg-[var(--pupr-blue-soft)] text-[var(--pupr-blue)] text-[12px] font-bold ios-tap inline-flex items-center gap-1.5">
+              <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Buka di Maps
+            </a>
+          </div>
+        </section>` : ''}
+
+        <section>
+          <p class="section-label">Anggota</p>
+          <div class="section-card space-y-1" style="padding:8px">
+            ${anggota.length ? anggota.map((a) => {
+              const nama = a.users?.nama || a.id_petugas;
+              return `<div class="member-row" style="cursor:default">
+                <span class="member-avatar" style="background:${avatarBg(nama)}">${esc(initials(nama))}</span>
+                <span class="min-w-0">
+                  <span class="block text-[14px] font-semibold text-[var(--text-main)] truncate">${esc(nama)}</span>
+                  <span class="block text-[11px] font-mono text-[var(--text-sec)]">${esc(a.id_petugas)}</span>
+                </span>
+              </div>`;
+            }).join('') : '<p class="text-center text-[13px] text-[var(--text-sec)] py-3">Belum ada anggota.</p>'}
+          </div>
+        </section>`;
+
+      openSheet($('sheetDetail'));
+      $('detailBody').scrollTop = 0;
+      icons();
+    }
+
+    /* ============================================================
+       FORM BERI TUGAS
+       ============================================================ */
+    async function openForm() {
+      resetForm();
+      openSheet($('sheetForm'));
+      icons();
+      await loadMembers();
+    }
+
+    function resetForm() {
+      $('inpTugasJudul').value = '';
+      $('inpTugasDesk').value = '';
+      $('memberSearch').value = '';
+      $('inpLat').value = '';
+      $('inpLng').value = '';
+      $('fileKamera').value = '';
+      $('fileGaleri').value = '';
+      state.query = '';
+      state.selected.clear();
+      setFoto(null);
+      setLokasi(null);
+      setJenis('Individu');
+      switchLocTab('auto');
+      $('lblGps').textContent = 'Ambil koordinat GPS saat ini';
+      if (map) { map.remove(); map = null; marker = null; }
+      $('sheetForm').querySelector('.sheet-scroll').scrollTop = 0;
+    }
+
+    /* ----- Jenis & anggota ----- */
+    function setJenis(j) {
+      state.jenis = j;
+      document.querySelectorAll('#segJenis .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.jenis === j));
+      $('lblAnggota').textContent = j === 'Individu' ? 'Anggota (pilih 1)' : 'Anggota (bisa lebih dari 1)';
+      if (j === 'Individu' && state.selected.size > 1) state.selected = new Set([[...state.selected][0]]);
+      syncMembers();
+    }
+
+    async function loadMembers() {
+      const listEl = $('memberList');
+      if (state.membersLoaded) { renderMembers(); return; }
+      listEl.innerHTML = '<p class="text-center text-[13px] text-[var(--text-sec)] py-4">Memuat pegawai...</p>';
+
+      const { data, error } = await client.from('users')
+        .select('id_petugas, nama')
+        .eq('daerah_irigasi', state.profile[COLUMNS.users.daerahIrigasi])
+        .in('role', ['ppa', 'pekarya', 'staf_pengamat'])
+        .order('nama', { ascending: true });
+
+      if (error || !data) {
+        listEl.innerHTML = '<div class="text-center py-4"><p class="text-[13px] text-[#FF3B30] mb-2">Gagal memuat pegawai.</p><button type="button" id="btnRetryMembers" class="px-4 py-2 rounded-full bg-[var(--pupr-blue-soft)] text-[var(--pupr-blue)] text-[12px] font-bold">Coba lagi</button></div>';
+        $('btnRetryMembers')?.addEventListener('click', loadMembers);
+        return;
+      }
+      state.members = data;
+      state.membersLoaded = true;
+      renderMembers();
+    }
+
+    function renderMembers() {
+      const q = state.query.trim().toLowerCase();
+      const rows = state.members.filter((m) => !q || m.nama?.toLowerCase().includes(q) || m.id_petugas?.toLowerCase().includes(q));
+      $('memberList').innerHTML = rows.length ? rows.map((m) => `
+        <button type="button" class="member-row" data-id="${esc(m.id_petugas)}" role="checkbox" aria-checked="false">
+          <span class="member-avatar" style="background:${avatarBg(m.nama)}">${esc(initials(m.nama))}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-[14px] font-semibold text-[var(--text-main)] truncate">${esc(m.nama)}</span>
+            <span class="block text-[11px] font-mono text-[var(--text-sec)]">${esc(m.id_petugas)}</span>
+          </span>
+          <span class="member-check"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>
+        </button>`).join('')
+        : '<p class="text-center text-[13px] text-[var(--text-sec)] py-4">Tidak ada pegawai yang cocok.</p>';
+      syncMembers();
+    }
+
+    // Perbarui tampilan terpilih tanpa render ulang (posisi scroll tetap)
+    function syncMembers() {
+      document.querySelectorAll('#memberList .member-row').forEach((row) => {
+        const on = state.selected.has(row.dataset.id);
+        row.classList.toggle('selected', on);
+        row.setAttribute('aria-checked', String(on));
       });
-      if (tab === 'maps') setTimeout(() => { initMap(); if (map) map.invalidateSize(); }, 120);
-    };
+      const n = state.selected.size;
+      $('memberCount').textContent = state.jenis === 'Individu' ? `${n}/1 dipilih` : `${n} dipilih`;
+    }
 
-    window.ambilLokasiGPS = function() {
-      if (!navigator.geolocation) return toast('GPS tidak didukung perangkat ini', 'error');
-      $('lblLokasiAuto').innerText = 'Mengambil koordinat...';
-      navigator.geolocation.getCurrentPosition(
-        (pos) => { setLokasi(pos.coords.latitude, pos.coords.longitude); $('lblLokasiAuto').innerText = 'Perbarui Koordinat GPS'; toast('Lokasi berhasil diambil', 'success'); },
-        (err) => { $('lblLokasiAuto').innerText = 'Gagal ambil lokasi'; toast('Gagal GPS: ' + err.message, 'error'); },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    };
+    function toggleMember(id) {
+      if (state.selected.has(id)) state.selected.delete(id);
+      else if (state.jenis === 'Individu') state.selected = new Set([id]);
+      else state.selected.add(id);
+      syncMembers();
+    }
+
+    /* ----- Foto ----- */
+    function setFoto(file) {
+      if (state.fotoUrl) URL.revokeObjectURL(state.fotoUrl);
+      state.foto = file || null;
+      state.fotoUrl = file ? URL.createObjectURL(file) : null;
+      $('imgPreview').src = state.fotoUrl || '';
+      $('fotoPreviewWrap').classList.toggle('hidden', !file);
+    }
+
+    function handleFoto(input) {
+      const file = input.files?.[0];
+      input.value = ''; // izinkan memilih file yang sama lagi
+      if (!file) return;
+      if (!file.type.startsWith('image/')) return toast('File harus berupa gambar', 'error');
+      if (file.size > 20 * 1024 * 1024) return toast('Ukuran foto maksimal 20 MB', 'error');
+      setFoto(file);
+    }
+
+    /* ----- Lokasi ----- */
+    function switchLocTab(tab) {
+      document.querySelectorAll('#segLoc .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.loc === tab));
+      $('locAuto').classList.toggle('hidden', tab !== 'auto');
+      $('locMaps').classList.toggle('hidden', tab !== 'maps');
+      $('locManual').classList.toggle('hidden', tab !== 'manual');
+      if (tab === 'maps') setTimeout(() => { initMap(); map?.invalidateSize(); }, 150);
+    }
+
+    function setLokasi(loc) {
+      state.lokasi = loc;
+      $('resultLoc').classList.toggle('hidden', !loc);
+      if (loc) {
+        $('lblResultLoc').textContent = `${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}`;
+        if (map) {
+          const ll = [loc.lat, loc.lng];
+          marker ? marker.setLatLng(ll) : (marker = L.marker(ll).addTo(map));
+        }
+      } else if (map && marker) {
+        map.removeLayer(marker); marker = null;
+      }
+    }
 
     function initMap() {
       if (map) return;
-      const center = selectedLokasi ? [selectedLokasi.lat, selectedLokasi.lng] : [-7.92, 113.82];
-      map = L.map('mapPicker').setView(center, 10);
+      const l = state.lokasi;
+      map = L.map('mapPicker').setView(l ? [l.lat, l.lng] : [-7.92, 113.82], l ? 15 : 10);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
-      if (selectedLokasi) marker = L.marker([selectedLokasi.lat, selectedLokasi.lng]).addTo(map);
-      map.on('click', (e) => {
-        const { lat, lng } = e.latlng;
-        if (marker) map.removeLayer(marker);
-        marker = L.marker([lat, lng]).addTo(map);
-        setLokasi(lat, lng);
-      });
+      if (l) marker = L.marker([l.lat, l.lng]).addTo(map);
+      map.on('click', (e) => setLokasi({ lat: e.latlng.lat, lng: e.latlng.lng }));
     }
 
-    window.simpanManual = function() {
-      const lat = parseFloat($('inpLat').value);
-      const lng = parseFloat($('inpLng').value);
-      if (isNaN(lat) || isNaN(lng)) return toast('Masukkan koordinat angka yang valid', 'error');
-      setLokasi(lat, lng);
-      toast('Koordinat manual disimpan', 'success');
-    };
-
-    function setLokasi(lat, lng) {
-      selectedLokasi = { lat, lng };
-      $('resultLoc').classList.remove('hidden');
-      $('lblResultLoc').innerText = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
-    }
-
-    window.closeModalTugas = function() {
-      $('modalTugas').classList.add('hidden');
-      $('modalTugas').classList.remove('flex');
-      document.body.style.overflow = '';
-    };
-
-    $('btnBeriTugas').addEventListener('click', async () => {
-      $('modalTugas').classList.remove('hidden');
-      $('modalTugas').classList.add('flex');
-      document.body.style.overflow = 'hidden';
-      resetFormTugas();
-      await loadAnggota();
-      if (window.lucide) lucide.createIcons();
-    });
-
-    function resetFormTugas() {
-      $('inpTugasJudul').value = '';
-      $('inpTugasJenis').value = 'Individu';
-      $('inpTugasDesk').value = '';
-      selectedFotoFile = null;
-      $('previewFoto').classList.add('hidden');
-      selectedLokasi = null;
-      switchLocTab('auto');
-      $('resultLoc').classList.add('hidden');
-      $('lblLokasiAuto').innerText = 'Ambil Koordinat GPS Saat Ini';
-      $('inpLat').value = '';
-      $('inpLng').value = '';
-      toggleAnggota();
-      if (map) { map.remove(); map = null; marker = null; }
-    }
-
-    async function loadAnggota() {
-      const listEl = $('listAnggota');
-      listEl.innerHTML = '<div class="text-xs text-[var(--text-sec)] text-center py-2">Memuat...</div>';
-      const { data, error } = await client.from('users').select('id_petugas, nama').eq('daerah_irigasi', currentProfile[COLUMNS.users.daerahIrigasi]).in('role', ['ppa', 'pekarya', 'staf_pengamat']);
-      if (error || !data) { listEl.innerHTML = '<div class="text-xs text-[#FF3B30] text-center py-2">Gagal memuat pegawai.</div>'; return; }
-      listEl.innerHTML = data.map(p => `<label class="ios-check-item"><input type="checkbox" value="${escapeHtml(p.id_petugas)}" class="w-4 h-4 accent-[#007AFF] chk-anggota rounded" onchange="handleAnggotaChange(this)"><span class="text-[12px] font-semibold text-[var(--text-main)]">${escapeHtml(p.nama)} <span class="text-[10px] text-[var(--text-sec)] font-mono">(${escapeHtml(p.id_petugas)})</span></span></label>`).join('');
-    }
-
-    window.handleAnggotaChange = function(chk) {
-      const jenis = $('inpTugasJenis').value;
-      const checked = Array.from(document.querySelectorAll('.chk-anggota:checked'));
-      if (jenis === 'Individu' && checked.length > 1) { chk.checked = false; toast('Tugas Individu hanya boleh memilih 1 anggota', 'warning'); }
-    };
-
-    window.submitTugas = async function() {
-      const judul = $('inpTugasJudul').value.trim();
-      const jenis = $('inpTugasJenis').value;
-      const anggotaTerpilih = Array.from(document.querySelectorAll('.chk-anggota:checked')).map(el => el.value);
-      if (!judul) return toast('Judul tugas wajib diisi', 'error');
-      if (anggotaTerpilih.length === 0) return toast('Pilih minimal 1 anggota', 'error');
-      if (jenis === 'Individu' && anggotaTerpilih.length > 1) return toast('Tugas individu hanya boleh 1 anggota', 'error');
-      
-      const btn = $('btnSubmitTugas');
+    function ambilGPS() {
+      if (!navigator.geolocation) return toast('GPS tidak didukung perangkat ini', 'error');
+      const btn = $('btnGps');
       btn.disabled = true;
-      btn.innerText = 'Mengirim...';
+      $('lblGps').textContent = 'Mengambil koordinat...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLokasi({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          $('lblGps').textContent = 'Perbarui koordinat GPS';
+          btn.disabled = false;
+          toast('Lokasi berhasil diambil', 'success');
+        },
+        (err) => {
+          $('lblGps').textContent = 'Gagal ambil lokasi, coba lagi';
+          btn.disabled = false;
+          toast('Gagal GPS: ' + err.message, 'error');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
 
+    function simpanManual() {
+      const lat = parseFloat($('inpLat').value), lng = parseFloat($('inpLng').value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return toast('Masukkan koordinat angka yang valid', 'error');
+      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return toast('Koordinat di luar rentang yang valid', 'error');
+      setLokasi({ lat, lng });
+      toast('Koordinat disimpan', 'success');
+    }
+
+    /* ----- Kirim ----- */
+    function setSubmitting(on) {
+      state.submitting = on;
+      const btn = $('btnSubmitTugas');
+      btn.disabled = on;
+      btn.innerHTML = on
+        ? '<span class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span> Mengirim...'
+        : 'Kirim Tugas';
+    }
+
+    async function submitTugas() {
+      if (state.submitting) return;
+      const judul = $('inpTugasJudul').value.trim();
+      const ids = [...state.selected];
+
+      if (!judul) { toast('Judul tugas wajib diisi', 'error'); $('inpTugasJudul').focus(); return; }
+      if (ids.length === 0) return toast('Pilih minimal 1 anggota', 'error');
+      if (state.jenis === 'Individu' && ids.length > 1) return toast('Tugas individu hanya boleh 1 anggota', 'error');
+
+      setSubmitting(true);
       try {
-        // Upload Foto (jika ada) menggunakan helper
-        let fotoDriveId = null;
-        if (selectedFotoFile) {
-          fotoDriveId = await uploadImage(selectedFotoFile, 'TUGAS', currentProfile[COLUMNS.users.id]);
-        }
+        const fotoDriveId = state.foto
+          ? await uploadImage(state.foto, 'TUGAS', state.profile[COLUMNS.users.id])
+          : null;
 
-        const { data: tugasData, error: tugasErr } = await client.from('tugas').insert([{
-          id_pemberi: currentProfile[COLUMNS.users.id],
-          jenis_tugas: jenis, judul_tugas: judul,
+        const { data: tugas, error: tugasErr } = await client.from('tugas').insert([{
+          id_pemberi: state.profile[COLUMNS.users.id],
+          jenis_tugas: state.jenis,
+          judul_tugas: judul,
           deskripsi: $('inpTugasDesk').value.trim() || null,
-          daerah_irigasi: currentProfile[COLUMNS.users.daerahIrigasi],
-          foto_bukti_drive_id: fotoDriveId, koordinat_tugas: selectedLokasi,
+          daerah_irigasi: state.profile[COLUMNS.users.daerahIrigasi],
+          foto_bukti_drive_id: fotoDriveId,
+          koordinat_tugas: state.lokasi,
           status: 'pending'
         }]).select().single();
-
         if (tugasErr) throw tugasErr;
 
-        const anggotaPayload = anggotaTerpilih.map(id => ({ id_tugas: tugasData.id, id_petugas: id }));
-        const { error: anggotaErr } = await client.from('tugas_anggota').insert(anggotaPayload);
-        
+        const { error: anggotaErr } = await client.from('tugas_anggota')
+          .insert(ids.map((id) => ({ id_tugas: tugas.id, id_petugas: id })));
         if (anggotaErr) {
-          await client.from('tugas').delete().eq('id', tugasData.id);
+          await client.from('tugas').delete().eq('id', tugas.id); // rollback
           throw anggotaErr;
         }
 
+        closeSheet($('sheetForm'));
         toast('Tugas berhasil dikirim!', 'success');
-        closeModalTugas();
-        await loadTugas();
+        await loadTugas({ silent: true });
       } catch (err) {
-        toast('Gagal: ' + err.message, 'error');
+        console.error(err);
+        toast('Gagal: ' + (err.message || 'terjadi kesalahan'), 'error');
       } finally {
-        btn.disabled = false;
-        btn.innerText = 'Kirim Tugas';
+        setSubmitting(false);
       }
-    };
+    }
+
+    /* ============================================================
+       EVENT
+       ============================================================ */
+    function bindEvents() {
+      // Daftar
+      $('tugasList').addEventListener('click', (e) => { const c = e.target.closest('.task-card'); if (c) openDetail(c.dataset.id); });
+      $('tugasList').addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const c = e.target.closest('.task-card');
+        if (c) { e.preventDefault(); openDetail(c.dataset.id); }
+      });
+      $('filterJenis').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-filter]');
+        if (!b) return;
+        state.filter = b.dataset.filter;
+        document.querySelectorAll('#filterJenis .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+        renderList();
+      });
+      $('btnBeriTugas').addEventListener('click', openForm);
+      $('btnRefresh').addEventListener('click', () => refresh(true));
+
+      // Sheet: tutup lewat tombol, ketuk backdrop, atau Escape
+      document.querySelectorAll('#sheetDetail, #sheetForm').forEach((sheet) => {
+        sheet.addEventListener('click', (e) => {
+          if (e.target === sheet || e.target.closest('[data-close]')) closeSheet(sheet);
+        });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') document.querySelectorAll('#sheetDetail.open, #sheetForm.open').forEach(closeSheet);
+      });
+
+      // Form
+      $('segJenis').addEventListener('click', (e) => { const b = e.target.closest('[data-jenis]'); if (b) setJenis(b.dataset.jenis); });
+      $('memberList').addEventListener('click', (e) => { const r = e.target.closest('.member-row[data-id]'); if (r) toggleMember(r.dataset.id); });
+      $('memberSearch').addEventListener('input', (e) => { state.query = e.target.value; renderMembers(); });
+      $('fileKamera').addEventListener('change', (e) => handleFoto(e.target));
+      $('fileGaleri').addEventListener('change', (e) => handleFoto(e.target));
+      $('btnFotoRemove').addEventListener('click', () => setFoto(null));
+      $('segLoc').addEventListener('click', (e) => { const b = e.target.closest('[data-loc]'); if (b) switchLocTab(b.dataset.loc); });
+      $('btnGps').addEventListener('click', ambilGPS);
+      $('btnManualSave').addEventListener('click', simpanManual);
+      $('btnLokasiClear').addEventListener('click', () => setLokasi(null));
+      $('btnSubmitTugas').addEventListener('click', submitTugas);
+    }
   </script>
 </body>
 </html>
