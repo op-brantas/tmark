@@ -1,6 +1,5 @@
 // assets/js/upload.js
 import { GAS } from './config.js';
-import { initSupabase } from './supabase.js';
 
 export async function compressImage(file, max = 1280, quality = 0.82) {
   const bmp = await createImageBitmap(file);
@@ -13,42 +12,41 @@ export async function compressImage(file, max = 1280, quality = 0.82) {
   return c.toDataURL('image/jpeg', quality).split(',')[1];
 }
 
+/**
+ * Upload SATU foto (profil / tugas) ke Google Apps Script.
+ *
+ * Memakai action "upload_umum" supaya tidak bertabrakan dengan alur foto laporan
+ * (action "upload_foto" + tabel log_foto) yang dipakai halaman kamera. Foto profil
+ * dan tugas tidak perlu masuk antrean log_foto, jadi tidak ada insert ke Supabase di sini.
+ *
+ * @param {File}   file       berkas gambar
+ * @param {string} prefix     'PROFIL' | 'TUGAS' (menentukan folder Drive di sisi GAS)
+ * @param {string} idPetugas  ID petugas pengunggah
+ * @returns {Promise<string>} fileId Google Drive
+ */
 export async function uploadImage(file, prefix, idPetugas) {
-  const client = initSupabase();
-  const imageBase64 = await compressImage(file);
+  const kind = String(prefix || '').toLowerCase();
+  const base64 = await compressImage(file);
   const eventId = crypto.randomUUID();
-  const filename = `${eventId}.jpg`;
 
-  // 1. Daftarkan log ke Supabase terlebih dahulu (outbox)
-  try {
-    const { error } = await client.from('log_foto').insert({
-      event_id: eventId,
-      id_petugas: idPetugas,
-      jenis_foto: prefix === 'PROFIL' ? 'profil' : 'tugas',
-      progres: null,
-      status: 'antrian',
-      file_size: imageBase64.length * 0.75
-    });
-    if (error && error.code !== '23505') throw error;
-  } catch (err) {
-    console.warn('Gagal daftar log:', err);
-  }
-
-  // 2. Upload ke GAS
   const res = await fetch(GAS.uploadUrl, {
     method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
-      action: 'upload_foto',
+      action: 'upload_umum',
+      kind,
       event_id: eventId,
-      filename: filename,
+      filename: `${kind.toUpperCase()}_${idPetugas}_${eventId}.jpg`,
       mimeType: 'image/jpeg',
       id_petugas: idPetugas,
-      base64: imageBase64
-    }),
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+      base64
+    })
   });
+  if (!res.ok) throw new Error(`Server upload menjawab ${res.status}`);
 
-  const json = await res.json();
-  if (json.status === 'success' || json.fileId) return json.fileId;
+  let json;
+  try { json = await res.json(); } catch { throw new Error('Respons server upload tidak valid'); }
+
+  if (json.fileId) return json.fileId;
   throw new Error(json.message || 'Gagal upload dari GAS');
 }
