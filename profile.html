@@ -263,6 +263,13 @@
     const roleOf = (p) => p[COLUMNS.users.role] ?? p.role ?? '';
     const idOf = (p) => p[COLUMNS.users.id] ?? p.id_petugas ?? '';
 
+    // --- PERBAIKAN: Pindahkan readForm ke atas sebelum dipakai ---
+    const readForm = () => ({
+      wilayah: $('inpWilayah').value.trim(),
+      kejuron: $('inpKejuron').value.trim(),
+      noHp: $('inpNoHp').value.trim()
+    });
+
     function parsePhone(raw) {
       let d = String(raw ?? '').replace(/\D/g, '');
       if (!d) return null;
@@ -374,8 +381,11 @@
       }
     }
 
-    const readForm = () => ({ wilayah: $('inpWilayah').value.trim(), kejuron: $('inpKejuron').value.trim(), noHp: $('inpNoHp').value.trim() });
-    function takeSnapshot() { snapshot = readForm(); updateDirty(); }
+    function takeSnapshot() {
+      snapshot = readForm();
+      updateDirty();
+    }
+
     function updateDirty() {
       const cur = readForm();
       const dirty = Object.keys(cur).some((k) => cur[k] !== snapshot[k]);
