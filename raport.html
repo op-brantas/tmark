@@ -53,7 +53,6 @@
     }
     .stat-num { font-size: 26px; line-height: 1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
-    /* Chart bar sederhana */
     .bar-wrap { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
     .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
     .bar { width: 100%; border-radius: 6px 6px 4px 4px; min-height: 4px; transition: height 0.4s var(--tactile-curve); }
@@ -62,11 +61,12 @@
     .group { background: var(--bg-app-2); border-radius: var(--radius-lg); border: .5px solid var(--border-soft); overflow: hidden; box-shadow: var(--shadow-sm); }
     .group-label { padding: 0 6px 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-sec); }
 
-    /* Filter chip */
-    .chip { padding: 6px 14px; border-radius: 9999px; font-size: 13px; font-weight: 700; color: var(--text-main); background: var(--bg-app); border: .5px solid var(--border-soft); cursor: pointer; transition: all 0.2s; }
+    .chip { padding: 6px 14px; border-radius: 9999px; font-size: 13px; font-weight: 700; color: var(--text-main); background: var(--bg-app); border: .5px solid var(--border-soft); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
     .chip.active { background: var(--pupr-blue); color: #fff; border-color: var(--pupr-blue); }
 
-    /* Row laporan */
+    .tab-btn { flex: 1; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--text-sec); background: transparent; border: none; cursor: pointer; transition: all 0.2s; }
+    .tab-btn.active { background: var(--bg-app-2); color: var(--text-main); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+
     .report-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; position: relative; transition: background-color 0.15s ease; }
     .report-row + .report-row::before { content: ''; position: absolute; top: 0; left: 56px; right: 0; height: .5px; background: var(--border-strong); }
     .report-row:active { background: var(--row-pressed, rgba(118, 118, 128, 0.08)); }
@@ -89,23 +89,21 @@
 
     <main class="max-w-2xl mx-auto px-4 sm:px-6 pt-2 pb-10 sm:py-6 space-y-5">
 
-      <!-- Judul Desktop -->
       <div id="largeTitleBlock" class="hidden lg:block">
         <h1 class="text-3xl font-extrabold text-[var(--text-main)] tracking-tight">Raport Kinerja</h1>
-        <p class="text-sm font-medium text-[var(--text-sec)] mt-1">Rekap laporan dan penilaian kinerja Anda.</p>
+        <p id="pageSubtitle" class="text-sm font-medium text-[var(--text-sec)] mt-1">Rekap laporan dan penilaian kinerja.</p>
       </div>
 
-      <!-- Hero Ringkasan -->
       <section class="raport-hero p-5">
         <div class="relative z-10">
-          <p class="text-[11px] font-bold tracking-widest uppercase text-blue-100/80">Performa Saya</p>
+          <p id="heroLabel" class="text-[11px] font-bold tracking-widest uppercase text-blue-100/80">Performa Saya</p>
           <h2 id="heroName" class="text-2xl font-extrabold mt-1 leading-tight">Memuat...</h2>
           <p id="heroRole" class="text-[13px] text-blue-100/80 mt-0.5">-</p>
 
           <div class="grid grid-cols-3 gap-3 mt-4">
             <div class="text-center">
               <p id="heroTotal" class="stat-num">0</p>
-              <p class="text-[10px] font-semibold text-blue-100/80 mt-1 uppercase tracking-wider">Total</p>
+              <p id="heroTotalLabel" class="text-[10px] font-semibold text-blue-100/80 mt-1 uppercase tracking-wider">Total</p>
             </div>
             <div class="text-center">
               <p id="heroVerif" class="stat-num text-[#34C759]">0</p>
@@ -119,7 +117,14 @@
         </div>
       </section>
 
-      <!-- Filter Periode -->
+      <!-- Tab Saya vs Tim (hanya muncul untuk Staf Pengamat, Pimpinan, Admin) -->
+      <section id="tabSection" class="hidden">
+        <div class="flex gap-1 bg-[rgba(118,118,128,0.1)] p-1 rounded-2xl">
+          <button class="tab-btn active" data-tab="mine">Laporan Saya</button>
+          <button class="tab-btn" data-tab="team" id="tabTeamLabel">Laporan Tim</button>
+        </div>
+      </section>
+
       <section>
         <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
           <button class="chip active" data-range="week">Minggu Ini</button>
@@ -129,7 +134,6 @@
         </div>
       </section>
 
-      <!-- Grafik Volume Pekerjaan -->
       <section>
         <div class="flex justify-between items-end mb-2 px-0.5">
           <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Volume Pekerjaan</h2>
@@ -142,7 +146,6 @@
         </div>
       </section>
 
-      <!-- Rincian Volume -->
       <section>
         <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight mb-2 px-0.5">Rincian Volume</h2>
         <div class="grid grid-cols-2 gap-3">
@@ -169,10 +172,9 @@
         </div>
       </section>
 
-      <!-- Daftar Laporan -->
       <section>
         <div class="flex justify-between items-end mb-2 px-0.5">
-          <h2 class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Daftar Laporan</h2>
+          <h2 id="listTitle" class="text-[17px] font-bold text-[var(--text-main)] tracking-tight">Laporan Saya</h2>
           <span id="listCount" class="text-[11px] font-semibold text-[var(--text-sec)]">0 laporan</span>
         </div>
         <div id="reportList" class="ios-card overflow-hidden">
@@ -185,7 +187,7 @@
 
   <div id="app-bottom-nav"></div>
 
-  <!-- MODAL DETAIL LAPORAN -->
+  <!-- MODAL DETAIL LAPORAN + VERIFIKASI -->
   <div id="detailModal" class="hidden fixed inset-0 z-[100] bg-black/50 backdrop-blur-md flex-col justify-center items-center p-4">
     <div class="ios-card bg-[var(--glass-card-bg)] w-full max-w-lg max-h-[88dvh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-[var(--border-strong)]">
       <div class="flex justify-between items-start gap-3 border-b border-[var(--border-soft)] pb-3">
@@ -205,6 +207,7 @@
       </div>
 
       <div class="bg-[rgba(118,118,128,0.06)] rounded-2xl p-4 space-y-2 text-[13px]">
+        <div class="flex justify-between gap-2"><span class="text-[var(--text-sec)]">Petugas</span><span id="detPetugas" class="font-bold text-right">-</span></div>
         <div class="flex justify-between gap-2"><span class="text-[var(--text-sec)]">Lokasi</span><span id="detLokasi" class="font-bold text-right">-</span></div>
         <div class="flex justify-between gap-2"><span class="text-[var(--text-sec)]">Tanggal</span><span id="detTanggal" class="font-bold">-</span></div>
         <div class="flex justify-between gap-2"><span class="text-[var(--text-sec)]">Metode</span><span id="detMetode" class="font-bold">-</span></div>
@@ -218,12 +221,28 @@
           <p id="detCatatan" class="font-medium">-</p>
         </div>
       </div>
+
+      <!-- Aksi Verifikasi (hanya muncul untuk verifikator) -->
+      <div id="verifActions" class="hidden border-t border-[var(--border-soft)] pt-4 space-y-3">
+        <p class="text-[12px] font-bold text-[var(--text-sec)] uppercase tracking-wider">Aksi Verifikasi</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="verifyReport('disetujui')" class="py-3 rounded-xl bg-[#34C759] text-white font-bold text-[13px] ios-tap">
+            <i data-lucide="check" class="w-4 h-4 inline mr-1"></i> Setujui
+          </button>
+          <button onclick="verifyReport('revisi')" class="py-3 rounded-xl bg-[#FF9F0A] text-white font-bold text-[13px] ios-tap">
+            <i data-lucide="rotate-ccw" class="w-4 h-4 inline mr-1"></i> Revisi
+          </button>
+        </div>
+        <button onclick="verifyReport('ditolak')" class="w-full py-3 rounded-xl bg-[#FF3B30] text-white font-bold text-[13px] ios-tap">
+          <i data-lucide="x" class="w-4 h-4 inline mr-1"></i> Tolak
+        </button>
+      </div>
     </div>
   </div>
 
   <script type="module">
     import { checkSession, getDriveImageUrl, initSupabase } from './assets/js/supabase.js';
-    import { getDashboardData } from './assets/js/api.js';
+    import { getLaporanByPetugas } from './assets/js/api.js';
     import { getCachedProfile } from './assets/js/guard.js';
     import { renderLayout, updateLayoutProfile } from './assets/js/layout.js';
     import { toast } from './assets/js/ui.js';
@@ -234,65 +253,108 @@
     const icons = () => { if (window.lucide) lucide.createIcons(); };
 
     let currentProfile = null;
-    let allReports = [];
-    let filteredReports = [];
+    let allMyReports = [];
+    let allTeamReports = [];
+    let currentList = [];
     let currentRange = 'week';
+    let currentTab = 'mine';
+    let currentDetail = null;
 
-    /* ============================================================
-       INIT
-       ============================================================ */
+    const role = () => currentProfile?.[COLUMNS.users.role] || '';
+    const isVerifikator = () => ['staf_pengamat', 'pimpinan', 'admin'].includes(role());
+    const canSeeTeam = () => ['staf_pengamat', 'pimpinan', 'admin'].includes(role());
+    const teamLabel = () => {
+      if (role() === 'staf_pengamat') return 'Laporan D.I';
+      return 'Laporan Semua';
+    };
+
     (async function init() {
       const cached = getCachedProfile();
       renderLayout('raport', 'Raport Kinerja', cached, { alwaysShowCenterTitle: true });
       bindEvents();
       icons();
 
-      if (cached) { currentProfile = cached; renderHeader(cached); }
+      if (cached) { currentProfile = cached; renderHeader(); }
 
       const session = await checkSession();
       if (!session?.profile) { window.location.href = 'index.html'; return; }
       currentProfile = session.profile;
       updateLayoutProfile(currentProfile, 'Raport Kinerja');
-      renderHeader(currentProfile);
+      renderHeader();
+      configureTabs();
 
-      await loadReports();
+      await loadAll();
     })();
 
-    function renderHeader(p) {
-      $('heroName').textContent = p.nama || 'Petugas';
-      $('heroRole').textContent = ROLE_LABELS[p.role] || p.jabatan || '-';
+    function renderHeader() {
+      const nama = currentProfile.nama || 'Petugas';
+      const r = role();
+      $('heroName').textContent = nama;
+      $('heroRole').textContent = ROLE_LABELS[r] || currentProfile.jabatan || '-';
+
+      if (r === 'pimpinan' || r === 'admin') {
+        $('heroLabel').textContent = 'Ringkasan Global';
+        $('heroTotalLabel').textContent = 'Total Laporan';
+      } else if (r === 'staf_pengamat') {
+        $('heroLabel').textContent = 'Performa D.I';
+        $('heroTotalLabel').textContent = 'Total D.I';
+      } else {
+        $('heroLabel').textContent = 'Performa Saya';
+        $('heroTotalLabel').textContent = 'Total';
+      }
     }
 
-    /* ============================================================
-       LOAD DATA
-       ============================================================ */
-    async function loadReports() {
-      const result = await getDashboardData(currentProfile[COLUMNS.users.id]);
-      if (result.error) {
-        toast('Gagal memuat laporan: ' + result.error.message, 'error');
-        $('reportList').innerHTML = `<div class="text-center py-8 text-sm text-[var(--danger)]">Gagal memuat laporan.</div>`;
-        return;
+    function configureTabs() {
+      if (canSeeTeam()) {
+        $('tabSection').classList.remove('hidden');
+        $('tabTeamLabel').textContent = teamLabel();
+      } else {
+        $('tabSection').classList.add('hidden');
+        $('listTitle').textContent = 'Laporan Saya';
       }
-      allReports = result.reports || [];
+    }
+
+    async function loadAll() {
+      const myId = currentProfile[COLUMNS.users.id];
+      const di = currentProfile[COLUMNS.users.daerahIrigasi];
+
+      // Laporan saya
+      const myResult = await getLaporanByPetugas(myId);
+      allMyReports = myResult.data || [];
+
+      // Laporan tim / D.I / semua
+      if (canSeeTeam()) {
+        try {
+          let query = client.from('v_laporan_foto').select('*').order('created_at', { ascending: false });
+          if (role() === 'staf_pengamat' && di) {
+            query = query.eq('daerah_irigasi', di);
+          }
+          const { data, error } = await query;
+          if (error) throw error;
+          allTeamReports = data || [];
+        } catch (err) {
+          console.warn('Gagal memuat laporan tim:', err);
+          allTeamReports = [];
+        }
+      }
+
       applyFilter();
     }
 
     function applyFilter() {
+      const source = (currentTab === 'team') ? allTeamReports : allMyReports;
       const now = new Date();
       let cutoff = 0;
       if (currentRange === 'week') {
-        const start = new Date(now); start.setDate(now.getDate() - now.getDay()); start.setHours(0, 0, 0, 0);
-        cutoff = start.getTime();
+        const s = new Date(now); s.setDate(now.getDate() - now.getDay()); s.setHours(0, 0, 0, 0);
+        cutoff = s.getTime();
       } else if (currentRange === 'month') {
         cutoff = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
       } else if (currentRange === 'year') {
         cutoff = new Date(now.getFullYear(), 0, 1).getTime();
       }
 
-      filteredReports = allReports.filter(r => {
-        const t = new Date(r.tanggal || r.created_at).getTime();
-        return t >= cutoff;
-      });
+      currentList = source.filter(r => new Date(r.tanggal || r.created_at).getTime() >= cutoff);
 
       renderSummary();
       renderChart();
@@ -300,50 +362,36 @@
       renderList();
     }
 
-    /* ============================================================
-       RINGKASAN HERO
-       ============================================================ */
     function renderSummary() {
-      const total = filteredReports.length;
-      const verif = filteredReports.filter(r => r.status_verifikasi === 'disetujui').length;
-      const menunggu = filteredReports.filter(r =>
-        ['menunggu', 'menunggu_foto'].includes(r.status_verifikasi)
-      ).length;
-
+      const total = currentList.length;
+      const verif = currentList.filter(r => r.status_verifikasi === 'disetujui').length;
+      const menunggu = currentList.filter(r => ['menunggu', 'menunggu_foto'].includes(r.status_verifikasi)).length;
       $('heroTotal').textContent = total;
       $('heroVerif').textContent = verif;
       $('heroMenunggu').textContent = menunggu;
     }
 
-    /* ============================================================
-       CHART VOLUME
-       ============================================================ */
     function renderChart() {
       const container = $('chartBars');
-      const days = currentRange === 'week' ? 7 : (currentRange === 'month' ? 30 : 12);
       const isWeekly = currentRange === 'week';
-
       const buckets = [];
       const now = new Date();
 
       if (isWeekly) {
         for (let i = 6; i >= 0; i--) {
           const d = new Date(now); d.setDate(now.getDate() - i);
-          const iso = d.toISOString().split('T')[0];
-          const label = d.toLocaleDateString('id-ID', { weekday: 'short' }).slice(0, 2);
-          buckets.push({ label, value: 0, iso });
+          buckets.push({ label: d.toLocaleDateString('id-ID', { weekday: 'short' }).slice(0, 2), value: 0, iso: d.toISOString().split('T')[0] });
         }
       } else {
-        // Untuk bulan/tahun, kelompokkan per 3 hari agar chart tetap terbaca
-        const step = currentRange === 'year' ? 1 : 3;
+        const days = currentRange === 'month' ? 30 : 12;
+        const step = currentRange === 'year' ? 30 : 3;
         for (let i = Math.ceil(days / step) - 1; i >= 0; i--) {
           const d = new Date(now); d.setDate(now.getDate() - i * step);
-          const label = currentRange === 'year' ? d.toLocaleDateString('id-ID', { month: 'short' }) : String(d.getDate());
-          buckets.push({ label, value: 0, iso: d.toISOString().split('T')[0], step });
+          buckets.push({ label: currentRange === 'year' ? d.toLocaleDateString('id-ID', { month: 'short' }) : String(d.getDate()), value: 0, iso: d.toISOString().split('T')[0] });
         }
       }
 
-      filteredReports.forEach(r => {
+      currentList.forEach(r => {
         const iso = r.tanggal || r.created_at?.split('T')[0];
         if (!iso) return;
         const vol = (parseFloat(r.luas_area_m2) || 0) + (parseFloat(r.panjang_saluran_m) || 0) * 10 + (parseFloat(r.angkat_sedimen_m3) || 0) * 5;
@@ -354,22 +402,14 @@
       const max = Math.max(...buckets.map(b => b.value), 1);
       container.innerHTML = buckets.map(b => {
         const h = Math.round((b.value / max) * 100);
-        return `
-          <div class="bar-col">
-            <div class="bar" style="height: ${Math.max(h, 3)}%; background: linear-gradient(180deg, #0A84FF, #0066CC);"></div>
-            <span class="bar-label">${b.label}</span>
-          </div>
-        `;
+        return `<div class="bar-col"><div class="bar" style="height: ${Math.max(h, 3)}%; background: linear-gradient(180deg, #0A84FF, #0066CC);"></div><span class="bar-label">${b.label}</span></div>`;
       }).join('');
 
-      $('chartSubtitle').textContent = isWeekly ? '7 hari terakhir' : `${days} hari terakhir`;
+      $('chartSubtitle').textContent = isWeekly ? '7 hari terakhir' : (currentRange === 'month' ? '30 hari terakhir' : (currentRange === 'year' ? '12 bulan terakhir' : 'Semua'));
     }
 
-    /* ============================================================
-       VOLUME PEKERJAAN
-       ============================================================ */
     function renderVolume() {
-      const sum = (field) => filteredReports.reduce((acc, r) => acc + (parseFloat(r[field]) || 0), 0);
+      const sum = (f) => currentList.reduce((a, r) => a + (parseFloat(r[f]) || 0), 0);
       $('volLuas').textContent = fmtNum(sum('luas_area_m2'));
       $('volPanjang').textContent = fmtNum(sum('panjang_saluran_m'));
       $('volSedimen').textContent = fmtNum(sum('angkat_sedimen_m3'));
@@ -381,20 +421,18 @@
       return Number.isInteger(n) ? String(n) : n.toFixed(1);
     }
 
-    /* ============================================================
-       DAFTAR LAPORAN
-       ============================================================ */
     function renderList() {
       const list = $('reportList');
-      $('listCount').textContent = `${filteredReports.length} laporan`;
+      $('listCount').textContent = `${currentList.length} laporan`;
+      $('listTitle').textContent = currentTab === 'team' ? teamLabel() : 'Laporan Saya';
 
-      if (filteredReports.length === 0) {
+      if (currentList.length === 0) {
         list.innerHTML = `<div class="text-center py-10 px-4"><i data-lucide="inbox" class="w-10 h-10 mx-auto text-[var(--text-sec)] opacity-40 mb-2"></i><p class="text-[15px] font-bold text-[var(--text-main)]">Belum ada laporan</p><p class="text-[12px] text-[var(--text-sec)] mt-1">Laporan pada periode ini akan tampil di sini.</p></div>`;
         icons();
         return;
       }
 
-      list.innerHTML = filteredReports.slice(0, 50).map((r, i) => {
+      list.innerHTML = currentList.slice(0, 50).map((r, i) => {
         const badge = statusBadge(r.status_verifikasi);
         const thumb = getDriveImageUrl(r.foto_100_drive_id || r.foto_0_drive_id, 'assets/img/pegawai.png');
         const judul = r.nama_saluran || r.jenis_pekerjaan || 'Laporan Harian';
@@ -438,18 +476,17 @@
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    /* ============================================================
-       MODAL DETAIL
-       ============================================================ */
     function openDetail(idx) {
-      const r = filteredReports[idx];
+      const r = currentList[idx];
       if (!r) return;
+      currentDetail = r;
 
       const badge = statusBadge(r.status_verifikasi);
       $('detStatus').className = `badge ${badge.class}`;
       $('detStatus').textContent = badge.label;
       $('detJudul').textContent = r.nama_saluran || r.jenis_pekerjaan || 'Laporan';
       $('detSub').textContent = `${r.daerah_irigasi || '-'} • ${r.kejuron || '-'}`;
+      $('detPetugas').textContent = r.id_petugas || '-';
 
       const photos = [
         { label: '0%', id: r.foto_0_drive_id },
@@ -458,14 +495,7 @@
       ];
       $('detPhotos').innerHTML = photos.map(p => {
         const url = p.id ? getDriveImageUrl(p.id, '') : '';
-        return `
-          <div class="rounded-xl border border-[var(--border-soft)] bg-[rgba(118,118,128,0.06)] p-1 text-center">
-            <div class="w-full h-24 rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center">
-              ${url ? `<img src="${url}" class="w-full h-full object-cover" onerror="this.src='assets/img/pegawai.png'">` : `<span class="text-[10px] text-[var(--text-sec)]">-</span>`}
-            </div>
-            <span class="block text-[10px] font-bold text-[var(--text-main)] mt-1">${p.label}</span>
-          </div>
-        `;
+        return `<div class="rounded-xl border border-[var(--border-soft)] bg-[rgba(118,118,128,0.06)] p-1 text-center"><div class="w-full h-24 rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center">${url ? `<img src="${url}" class="w-full h-full object-cover" onerror="this.src='assets/img/pegawai.png'">` : `<span class="text-[10px] text-[var(--text-sec)]">-</span>`}</div><span class="block text-[10px] font-bold text-[var(--text-main)] mt-1">${p.label}</span></div>`;
       }).join('');
 
       $('detLokasi').textContent = r.desa_kelurahan ? `${r.desa_kelurahan}, ${r.kecamatan}` : (r.daerah_irigasi || '-');
@@ -480,6 +510,12 @@
       $('detUraian').textContent = r.uraian_kegiatan || '-';
       $('detCatatan').textContent = r.catatan_lapangan || r.usulan_perbaikan || '-';
 
+      // Aksi verifikasi: hanya jika verifikator DAN status masih menunggu DAN bukan laporan sendiri
+      const canVerify = isVerifikator()
+        && r.status_verifikasi === 'menunggu'
+        && r.id_petugas !== currentProfile[COLUMNS.users.id];
+      $('verifActions').classList.toggle('hidden', !canVerify);
+
       $('detailModal').classList.remove('hidden');
       $('detailModal').classList.add('flex');
       document.body.style.overflow = 'hidden';
@@ -490,17 +526,44 @@
       $('detailModal').classList.add('hidden');
       $('detailModal').classList.remove('flex');
       document.body.style.overflow = '';
+      currentDetail = null;
     };
 
-    /* ============================================================
-       EVENTS
-       ============================================================ */
+    window.verifyReport = async function (status) {
+      if (!currentDetail) return;
+      const catatan = prompt(status === 'revisi' ? 'Catatan revisi (wajib):' : 'Catatan (opsional):');
+      if (status === 'revisi' && !catatan) return toast('Catatan revisi wajib diisi', 'error');
+
+      try {
+        const { error } = await client.rpc('verifikasi_laporan', {
+          p_laporan: currentDetail.id,
+          p_status: status,
+          p_catatan: catatan || null
+        });
+        if (error) throw error;
+        toast(status === 'disetujui' ? 'Laporan disetujui' : (status === 'revisi' ? 'Laporan dikembalikan untuk revisi' : 'Laporan ditolak'), 'success');
+        closeDetail();
+        await loadAll();
+      } catch (err) {
+        toast('Gagal verifikasi: ' + err.message, 'error');
+      }
+    };
+
     function bindEvents() {
       document.querySelectorAll('.chip').forEach(chip => {
         chip.addEventListener('click', () => {
           document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
           chip.classList.add('active');
           currentRange = chip.dataset.range;
+          applyFilter();
+        });
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentTab = btn.dataset.tab;
           applyFilter();
         });
       });
